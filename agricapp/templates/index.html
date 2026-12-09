@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Agric — Agricultural Marketplace &amp; Logistics Management System</title>
+<meta name="description" content="Smart Agric connects farmers, agricultural produce sellers, buyers, and verified delivery drivers across Kenya with real-time market prices, weather updates, and logistics tracking.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Fraunces:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/Style.css?v=14">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='19' fill='%231b6d3b'/%3E%3Cpath d='M12 23c2-7 8-12 16-13-2 7-7 12-16 13z' fill='%237be495'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<!-- =========================================================
+     PUBLIC LANDING + AUTH (shown when nobody is logged in)
+========================================================= -->
+<div id="authScreen">
+
+  <!-- TOP UTILITY BAR -->
+  <div class="sa-utility-bar">
+    <div class="sa-container sa-utility-inner">
+      <div class="sa-utility-left">
+        <span class="sa-util-item">🌱 Grown in Kenya</span>
+        <span class="sa-util-sep">•</span>
+        <span class="sa-util-item">Connecting Farmers, Buyers &amp; Drivers</span>
+      </div>
+      <div class="sa-utility-right">
+        <a href="tel:+254728220512" class="sa-util-item">📞 +254 728220512</a>
+        <span class="sa-util-sep">•</span>
+        <a href="mailto:smartagric2026@gmail.com" class="sa-util-item">✉️ smartagric2026@gmail.com</a>
+        <div class="sa-util-socials" aria-label="Social Media">
+          <a href="#communitySection" title="Facebook" aria-label="Facebook">f</a>
+          <a href="#communitySection" title="X" aria-label="X">𝕏</a>
+          <a href="#communitySection" title="YouTube" aria-label="YouTube">▶</a>
+          <a href="#communitySection" title="WhatsApp" aria-label="WhatsApp">💬</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN NAVBAR -->
+  <header class="sa-navbar">
+    <div class="sa-container sa-navbar-inner">
+      <a href="#" class="sa-logo" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">
+        <span class="sa-logo-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+            <circle cx="20" cy="20" r="19" fill="#e8f5eb" stroke="#1b6d3b" stroke-width="2"/>
+            <path d="M8 26c4-4 10-6 24-3-4 6-10 9-16 9-4 0-7-2-8-6z" fill="#1b6d3b"/>
+            <path d="M12 23c2-7 8-12 16-13-2 7-7 12-16 13z" fill="#2e9e4b"/>
+            <path d="M20 27V13" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="sa-logo-text">
+          <span class="sa-logo-name"><b>Smart</b><span>Agric</span></span>
+          <span class="sa-logo-tag">Grow • Trade • Prosper</span>
+        </span>
+      </a>
+
+      <nav class="sa-nav-links" aria-label="Primary Navigation">
+        <a href="#" class="active" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">Home</a>
+        <a href="#aboutSection">About</a>
+        <div class="sa-dropdown">
+          <a href="#servicesSection">Marketplace ▾</a>
+          <div class="sa-dropdown-menu">
+            <a href="#publicMarketplaceSection">Browse Farm Produce</a>
+            <a href="#authCards" onclick="scrollToAuth('signup');pickRole('farmer');return false;">Sell Your Produce</a>
+            <a href="#servicesSection">Market Price Insights</a>
+          </div>
+        </div>
+        <div class="sa-dropdown">
+          <a href="#servicesSection">Drivers ▾</a>
+          <div class="sa-dropdown-menu">
+            <a href="#authCards" onclick="scrollToAuth('login');return false;">Find a Verified Driver</a>
+            <a href="#authCards" onclick="scrollToAuth('signup');pickRole('driver');return false;">Register as a Driver</a>
+          </div>
+        </div>
+        <div class="sa-dropdown">
+          <a href="#servicesSection">Resources ▾</a>
+          <div class="sa-dropdown-menu">
+            <a href="#servicesSection">Agricultural Resources</a>
+            <a href="#servicesSection">Weather Updates</a>
+            <a href="#communitySection">Farming Tips Newsletter</a>
+          </div>
+        </div>
+        <a href="#contactFooter">Contact</a>
+      </nav>
+
+      <div class="sa-nav-actions">
+        <button type="button" class="sa-btn-login" onclick="scrollToAuth('login')">
+          <span>👤</span> Login
+        </button>
+        <button type="button" class="sa-btn-register" onclick="scrollToAuth('signup')">
+          <span>👥</span> Register
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO BANNER -->
+  <section class="sa-hero">
+    <div class="sa-hero-bg"></div>
+    <div class="sa-container sa-hero-inner">
+      <div class="sa-hero-content">
+        <div class="sa-hero-brand">
+          <span class="brand-green">Smart</span><span class="brand-dark">Agric</span>
+        </div>
+        <h1>Farmers, Buyers and Drivers...<br>All in One Place!</h1>
+        <p class="sa-hero-sub">Buy and sell farm produce, find trusted drivers for delivery, and grow your agricultural business across Kenya.</p>
+        <div class="sa-hero-cta">
+          <button type="button" class="sa-btn-primary" onclick="scrollToAuth('signup')">
+            🛒 Start Buying / Selling <span aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="sa-btn-secondary" onclick="scrollToAuth('signup');pickRole('driver');">
+            Find a Driver <span class="truck-ico" aria-hidden="true">🚚</span>
+          </button>
+        </div>
+      </div>
+      <div class="sa-hero-badge-script" aria-hidden="true">
+        Together for<br>a Food Secure<br>Kenya
+      </div>
+    </div>
+  </section>
+
+  <!-- 5-COLUMN FEATURE STRIP -->
+  <section class="sa-container sa-feature-strip-wrap">
+    <div class="sa-feature-strip">
+      <div class="sa-feature-item">
+        <div class="sa-feature-ico">🌱</div>
+        <div>
+          <h4>Buy &amp; Sell</h4>
+          <p>Farm produce &amp; agri products</p>
+        </div>
+      </div>
+      <div class="sa-feature-item">
+        <div class="sa-feature-ico">🚚</div>
+        <div>
+          <h4>Find Drivers</h4>
+          <p>Reliable transport for your goods</p>
+        </div>
+      </div>
+      <div class="sa-feature-item">
+        <div class="sa-feature-ico">🛡️</div>
+        <div>
+          <h4>Secure Transactions</h4>
+          <p>Safe and trusted platform</p>
+        </div>
+      </div>
+      <div class="sa-feature-item">
+        <div class="sa-feature-ico">📊</div>
+        <div>
+          <h4>Real-Time Updates</h4>
+          <p>Track orders &amp; deliveries</p>
+        </div>
+      </div>
+      <div class="sa-feature-item">
+        <div class="sa-feature-ico">🎧</div>
+        <div>
+          <h4>24/7 Support</h4>
+          <p>We are always here to help</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-COLUMN BENTO SECTION: ABOUT US | OUR SERVICES | JOIN OUR COMMUNITY -->
+  <section class="sa-container sa-bento-section">
+    <div class="sa-bento-grid">
+
+      <!-- ABOUT US -->
+      <article class="sa-card sa-about-card" id="aboutSection">
+        <div class="sa-about-text">
+          <span class="sa-pill-badge">About Us</span>
+          <h2>Growing Together</h2>
+          <p>Smart Agric is an innovative platform that connects farmers, buyers and drivers across Kenya. Our goal is to make agricultural trade easier, faster and more profitable for everyone.</p>
+          <a href="#authCards" class="sa-btn-small-green" onclick="scrollToAuth('signup');return false;">Learn More →</a>
+        </div>
+        <div class="sa-about-visual">
+          <div class="sa-about-curve"></div>
+          <img src="/static/images/about-field.jpg" alt="Lush green Kenyan agricultural field">
+        </div>
+      </article>
+
+      <!-- OUR SERVICES -->
+      <article class="sa-card sa-services-card" id="servicesSection">
+        <span class="sa-pill-badge">Our Services</span>
+        <div class="sa-services-grid">
+          <a href="#authCards" class="sa-service-tile" onclick="scrollToAuth('login');showToast('Sign in to access the Smart Agric Farm Produce Marketplace');return false;">
+            <span class="sa-svc-ico">🧺</span>
+            <span>Farm Produce Marketplace</span>
+          </a>
+          <a href="#authCards" class="sa-service-tile" onclick="scrollToAuth('signup');pickRole('driver');showToast('Sign up as a Driver or Buyer for Transport Services');return false;">
+            <span class="sa-svc-ico">🚚</span>
+            <span>Driver &amp; Transport Services</span>
+          </a>
+          <a href="#authCards" class="sa-service-tile" onclick="scrollToAuth('login');showToast('Sign in to explore Smart Agric Farming Resources');return false;">
+            <span class="sa-svc-ico">📖</span>
+            <span>Agricultural Resources</span>
+          </a>
+          <a href="#authCards" class="sa-service-tile" onclick="scrollToAuth('login');showToast('Sign in to view live Price Market Insights');return false;">
+            <span class="sa-svc-ico">📈</span>
+            <span>Price Market Insights</span>
+          </a>
+          <a href="#authCards" class="sa-service-tile" onclick="scrollToAuth('signup');showToast('Create your verified Smart Agric Seller or Buyer Profile');return false;">
+            <span class="sa-svc-ico">👥</span>
+            <span>Seller &amp; Buyer Profiles</span>
+          </a>
+          <a href="#authCards" class="sa-service-tile" onclick="scrollToAuth('login');showToast('Sign in for real-time Kenya Weather Updates');return false;">
+            <span class="sa-svc-ico">⛅</span>
+            <span>Weather Updates</span>
+          </a>
+        </div>
+      </article>
+
+      <!-- JOIN OUR COMMUNITY -->
+      {% comment %} <article class="sa-card sa-community-card" id="communitySection">
+        <div class="sa-leaf-watermark" aria-hidden="true">🌿</div>
+        <h2>Join Our Community</h2>
+        <p>Get the latest farming tips, market prices and opportunities across Kenya.</p>
+        <form class="sa-subscribe-form" onsubmit="return handleNewsletterSubscribe(event)">
+          <div class="sa-subscribe-input-wrap">
+            <span class="sa-mail-ico">✉️</span>
+            <input type="email" id="newsletterEmail" required placeholder="Enter your email">
+          </div>
+          <button type="submit" class="sa-btn-subscribe">Subscribe</button>
+        </form>
+        <div class="sa-follow-row">
+          <span>Follow Us:</span>
+          <div class="sa-social-circles">
+            <a href="#communitySection" class="soc-fb" title="Facebook" aria-label="Facebook">f</a>
+            <a href="#communitySection" class="soc-yt" title="YouTube" aria-label="YouTube">▶</a>
+            <a href="#communitySection" class="soc-wa" title="WhatsApp" aria-label="WhatsApp">💬</a>
+            <a href="#communitySection" class="soc-x" title="X" aria-label="X">𝕏</a>
+          </div>
+        </div>
+      </article> {% endcomment %}
+
+    </div>
+  </section>
+
+  <!-- PUBLIC MARKETPLACE PREVIEW (Guest Browsing without Login) -->
+  <section class="sa-container sa-public-market" id="publicMarketplaceSection" style="margin-bottom:28px;">
+    <div class="panel">
+      <div class="panel-head">
+        <h3>🧺 Fresh Farm Produce Marketplace</h3>
+        <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;">Browse freely · Log in to checkout</span>
+      </div>
+      <div class="panel-body">
+        <div class="toolbar" style="margin-bottom:14px;">
+          <input type="text" id="publicSearchInput" placeholder="Search fresh produce (e.g. tomatoes, maize, spinach)…" oninput="renderPublicMarketplace()">
+          <select id="publicLocationFilter" onchange="renderPublicMarketplace()">
+            <option value="">All Locations</option>
+          </select>
+          <button type="button" class="btn gold" onclick="scrollToAuth('login')">Log In to Checkout →</button>
+        </div>
+        <p id="publicMarketStatus" style="color:var(--ink-soft);font-size:0.85rem;margin:0 0 12px;">Loading available farm produce…</p>
+        <div class="listing-grid" id="publicMarketGrid" style="grid-template-columns:repeat(4,1fr)"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOGIN & REGISTRATION SECTION -->
+  <section class="sa-container sa-auth-section">
+    <!-- Scroll target for every "sign in / register" link. It must live OUTSIDE
+         the three panels below, because landing CTAs hide loginPanel before
+         scrolling here — an anchor inside a display:none panel cannot be scrolled to. -->
+    <span id="authCards" class="sa-auth-anchor" aria-hidden="true"></span>
+    <div class="auth-grid">
+
+      <!-- LOG IN -->
+      <div class="panel auth-panel" id="loginPanel">
+        <div class="panel-head"><h3>🔑 Log In to Smart Agric</h3></div>
+        <div class="panel-body">
+          <p class="auth-hint">Already have a Smart Agric account? Welcome back.</p>
+          <form class="form-grid" onsubmit="return handleLogin(event)">
+            <div style="grid-column:1/-1;"><label>Email or Phone Number</label><input required type="text" id="loginEmail" placeholder="you@smartagric.co.ke or +254 712 345 678"></div>
+            <div style="grid-column:1/-1;"><label>Password</label><input required type="password" id="loginPassword" placeholder="••••••••"></div>
+            <div style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; font-weight:600; font-size:0.8rem; color:var(--ink-soft);">
+                <input type="checkbox" id="loginRememberMe" style="width:auto; margin:0; cursor:pointer;"> Remember Me
+              </label>
+              <a href="#" onclick="openResetModal(); return false;" style="font-size:0.8rem; color:var(--leaf-700); font-weight:700;">Forgot Password?</a>
+            </div>
+            <div style="grid-column:1/-1;" id="loginError" class="auth-error"></div>
+            <div style="grid-column:1/-1;"><button class="btn block" type="submit">Log In to Smart Agric</button></div>
+          </form>
+          <p class="auth-hint" style="margin-top:14px;">New to Smart Agric? <a href="#" onclick="showRoleSelection();return false;">Create a free account</a>.</p>
+        </div>
+      </div>
+
+      <!-- ROLE SELECTION (hidden by default) -->
+      <div class="panel auth-panel" id="roleSelectionPanel" style="display:none;">
+        <div class="panel-head"><h3>🌱 How would you like to join Smart Agric?</h3></div>
+        <div class="panel-body">
+          <p class="auth-hint">Select your account type to continue with registration.</p>
+          <div class="role-cards-grid">
+            <div class="role-card" onclick="selectRoleAndShowForm('farmer')">
+              <div class="role-card-icon">🧑‍🌾</div>
+              <h4>Farmer / Seller</h4>
+              <p>Sell your agricultural products to buyers across Kenya</p>
+              <button class="btn small">Continue →</button>
+            </div>
+            <div class="role-card" onclick="selectRoleAndShowForm('buyer')">
+              <div class="role-card-icon">🛒</div>
+              <h4>Buyer</h4>
+              <p>Buy fresh farm produce directly from verified farmers</p>
+              <button class="btn small">Continue →</button>
+            </div>
+            <div class="role-card" onclick="selectRoleAndShowForm('driver')">
+              <div class="role-card-icon">🚚</div>
+              <h4>Driver</h4>
+              <p>Provide delivery services for agricultural products</p>
+              <button class="btn small">Continue →</button>
+            </div>
+          </div>
+          <p class="auth-hint" style="margin-top:14px;">Already have an account? <a href="#" onclick="showLoginOnly();return false;">Log In</a></p>
+        </div>
+      </div>
+
+      <!-- SIGN UP FORM (hidden by default, shown after role selection) -->
+      <div class="panel auth-panel" id="signupPanel" style="display:none;">
+        <div class="panel-head"><h3 id="signupTitle">🌱 Create Smart Agric Account</h3></div>
+        <div class="panel-body">
+          <p class="auth-hint" id="signupHint">Complete your registration.</p>
+          <form class="form-grid" onsubmit="return handleSignup(event)">
+            <input type="hidden" id="signupRole" value="">
+
+            <!-- Common fields for all roles -->
+            <div><label>Full Name</label><input required id="signupName" placeholder="e.g. John Mwangi"></div>
+            <div><label>Phone Number</label><input required id="signupPhone" type="tel" placeholder="e.g. +254 712 345 678"></div>
+            <div><label>Country</label><input required id="signupCountry" value="Kenya" placeholder="e.g. Kenya"></div>
+            <div><label>Location / Region</label><input required id="signupLocation" placeholder="e.g. Nairobi"></div>
+            <div style="grid-column:1/-1;"><label>Email</label><input required type="email" id="signupEmail" placeholder="you@example.com"></div>
+            <div style="grid-column:1/-1;"><label>Password</label><input required type="password" id="signupPassword" minlength="8" placeholder="At least 8 characters"></div>
+
+            <!-- Farmer-specific fields -->
+            <div id="farmerFields" style="display:none; grid-column:1/-1; gap:10px; grid-template-columns:1fr 1fr;">
+              <div><label>National ID Number</label><input id="farmerNationalId" placeholder="e.g. 12345678"></div>
+              <div><label>County</label><input id="farmerCounty" placeholder="e.g. Kiambu"></div>
+              <div><label>Sub-County</label><input id="farmerSubCounty" placeholder="e.g. Limuru"></div>
+              <div><label>Farm Name</label><input id="farmName" placeholder="e.g. Green Valley Farm"></div>
+              <div style="grid-column:1/-1;"><label>Farm Location</label><input id="farmLocation" placeholder="Detailed farm location"></div>
+              <div style="grid-column:1/-1;"><label>Agricultural Activities</label><input id="agriculturalActivities" placeholder="e.g. Crop farming, Dairy"></div>
+              <div style="grid-column:1/-1;"><label>Products Intended to Sell</label><input id="productsIntended" placeholder="e.g. Maize, Tomatoes, Milk"></div>
+              <div style="grid-column:1/-1;"><label>National ID Document</label><input type="file" id="nationalIdDocument" accept="image/*"></div>
+              <div style="grid-column:1/-1;"><label>Farm Photograph</label><input type="file" id="farmPhoto" accept="image/*"></div>
+              <div style="grid-column:1/-1;"><label>Cooperative Membership (Optional)</label><input type="file" id="cooperativeMembership" accept="image/*"></div>
+              <div style="grid-column:1/-1;"><label>Additional Evidence (Optional)</label><input type="file" id="additionalEvidence" accept="image/*"></div>
+            </div>
+
+            <!-- Buyer-specific fields -->
+            <div id="buyerFields" style="display:none; grid-column:1/-1; gap:10px; grid-template-columns:1fr 1fr;">
+              <div><label>County</label><input id="buyerCounty" placeholder="e.g. Nairobi"></div>
+              <div><label>Buyer Category</label>
+                <select id="buyerCategory" required>
+                  <option value="individual">Individual</option>
+                  <option value="retailer">Retailer</option>
+                  <option value="wholesaler">Wholesaler</option>
+                  <option value="restaurant">Restaurant</option>
+                  <option value="institution">Institution</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div style="grid-column:1/-1;"><label>Delivery Location</label><input id="deliveryLocation" placeholder="Default delivery location"></div>
+              <div style="grid-column:1/-1;"><label>Business Registration Document (Optional)</label><input type="file" id="businessRegDocument" accept="image/*"></div>
+            </div>
+
+            <!-- Driver-specific fields -->
+            <div id="driverFields" style="display:none; grid-column:1/-1; gap:10px; grid-template-columns:1fr 1fr;">
+              <div><label>National ID Number</label><input id="nationalId" placeholder="e.g. 12345678"></div>
+              <div><label>Driving License Number</label><input id="drivingLicense" placeholder="e.g. DL123456"></div>
+              <div><label>Driving License Class</label><input id="drivingLicenseClass" placeholder="e.g. B, C, CE"></div>
+              <div><label>License Expiry Date</label><input type="date" id="licenseExpiry"></div>
+              <div><label>Experience (years)</label><input type="number" id="experienceYears" min="0" value="0"></div>
+              <div><label>County of Operation</label><input id="driverCounty" placeholder="e.g. Nairobi"></div>
+              <div><label>Town</label><input id="driverTown" placeholder="e.g. Nairobi City"></div>
+              <div style="grid-column:1/-1;"><label>Areas Served</label><input id="areasServed" placeholder="Comma-separated areas"></div>
+              <div><label>Emergency Contact Name</label><input id="emergencyContactName" placeholder="e.g. Jane Doe"></div>
+              <div><label>Emergency Contact Phone</label><input id="emergencyContactPhone" placeholder="e.g. +254 7..."></div>
+              <div style="grid-column:1/-1;"><label>National ID Document</label><input type="file" id="driverNationalIdDoc" accept="image/*"></div>
+              <div style="grid-column:1/-1;"><label>Driving License Photograph</label><input type="file" id="drivingLicensePhoto" accept="image/*"></div>
+              <div style="grid-column:1/-1;"><label>Vehicle Logbook</label><input type="file" id="vehicleLogbook" accept="image/*"></div>
+              <div style="grid-column:1/-1;"><label>Insurance Document</label><input type="file" id="insuranceDocument" accept="image/*"></div>
+            </div>
+
+            <div style="grid-column:1/-1;" id="signupError" class="auth-error"></div>
+            <div style="grid-column:1/-1; display:flex; gap:10px;">
+              <button class="btn" type="button" onclick="showRoleSelection()" style="flex:1;">Back</button>
+              <button class="btn" type="submit" style="flex:2;">Create Account</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- DARK GREEN FOOTER -->
+  <footer class="sa-footer" id="contactFooter">
+    <div class="sa-container sa-footer-grid">
+      <div class="sa-footer-brand">
+        <div class="sa-footer-logo">
+          <span class="sa-logo-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+              <circle cx="20" cy="20" r="19" fill="#1b6d3b" stroke="#5fd07e" stroke-width="1.5"/>
+              <path d="M8 26c4-4 10-6 24-3-4 6-10 9-16 9-4 0-7-2-8-6z" fill="#2e9e4b"/>
+              <path d="M12 23c2-7 8-12 16-13-2 7-7 12-16 13z" fill="#7be495"/>
+            </svg>
+          </span>
+          <div>
+            <div class="sa-footer-title">Smart Agric</div>
+            <div class="sa-footer-tag">Grow • Trade • Prosper</div>
+          </div>
+        </div>
+        <p>Building a smarter, more connected agricultural sector in Kenya.</p>
+      </div>
+
+      <div class="sa-footer-col">
+        <h4>Quick Links</h4>
+        <ul>
+          <li><a href="#" onclick="window.scrollTo({top:0,behavior:'smooth'});return false;">🏠 Home</a></li>
+          <li><a href="#aboutSection">ℹ️ About</a></li>
+          <li><a href="#servicesSection">🛒 Marketplace</a></li>
+          <li><a href="#servicesSection">🚚 Drivers</a></li>
+          <li><a href="#contactFooter">👤 Contact</a></li>
+        </ul>
+      </div>
+
+      <div class="sa-footer-col">
+        <h4>Help &amp; Support</h4>
+        <ul>
+          <li><a href="#servicesSection">❓ FAQs</a></li>
+          <li><a href="#authCards" onclick="scrollToAuth('login');return false;">🛡️ Terms &amp; Conditions</a></li>
+          <li><a href="#authCards" onclick="scrollToAuth('login');return false;">🔒 Privacy Policy</a></li>
+          <li><a href="mailto:info@smartagric.co.ke">🎧 Contact Support</a></li>
+        </ul>
+      </div>
+
+      <div class="sa-footer-col">
+        <h4>Contact Us</h4>
+        <ul class="sa-contact-list">
+          <li>📞 +254 728220512</li>
+          <li>✉️ smartagric2026@gmail.com</li>
+          <li>📍 Nairobi, Kenya</li>
+        </ul>
+      </div>
+
+      {% comment %} <div class="sa-footer-app-card"> {% endcomment %}
+        {% comment %} <div class="sa-app-info">
+          <h4>Download Our App</h4>
+          <p>Get the Smart Agric app for a better experience.</p>
+          <a href="#authCards" class="sa-play-badge" onclick="scrollToAuth('signup');return false;">
+            <span class="play-tri">▶</span>
+            <span>
+              <small>GET IT ON</small>
+              <strong>Google Play</strong>
+            </span>
+          </a>
+        </div> {% endcomment %}
+        <div class="sa-footer-col">
+          <div class="sa-phone-mockup" aria-hidden="true">
+            <div class="sa-phone-screen">
+              <div class="sa-phone-brand">🌿 Smart Agric</div>
+              <div class="sa-phone-field"></div>
+            </div>
+          </div>
+        </div>
+    </div>
+
+    <div class="sa-footer-bottom">
+      <div class="sa-container sa-footer-bottom-inner">
+        <span>© 2026 Smart Agric. All rights reserved.</span>
+        <span>Let's grow together! 🌱</span>
+      </div>
+    </div>
+  </footer>
+</div>
+<!-- /#authScreen -->
+
+
+<!-- =========================================================
+     LOGGED-IN APP (hidden until login/signup succeeds)
+========================================================= -->
+<div id="appRoot" style="display:none;">
+
+<header class="topbar">
+  <div class="brand"><span class="leaf-badge">🌿</span> Smart Agric</div>
+  <nav class="mainnav">
+    <a href="#" class="active" data-nav="home">Home</a>
+    <a href="#" data-nav="marketplace" class="nav-role nav-buyer">Marketplace</a>
+    <a href="#" data-nav="cart" class="nav-role nav-buyer">Cart (<span id="topCartCount">0</span>)</a>
+    <a href="#" data-nav="myproducts" class="nav-role nav-farmer">My Products</a>
+    <a href="#" data-nav="farmerorders" class="nav-role nav-farmer">Orders</a>
+    <a href="#" data-nav="tips" class="nav-role nav-farmer">Farming Tips</a>
+    <a href="#" data-nav="expert" class="nav-role nav-farmer">Expert Help</a>
+    <a href="#" data-nav="driverjobs" class="nav-role nav-driver">Available Jobs</a>
+    <a href="#" data-nav="driverdeliveries" class="nav-role nav-driver">Deliveries</a>
+    <a href="#" data-nav="driverearnings" class="nav-role nav-driver">Earnings</a>
+    <a href="#" data-nav="weather">Weather</a>
+    <a href="#" data-nav="messages" data-driver-view="messages">Messages</a>
+  </nav>
+  <div class="header-right">
+    <button class="icon-btn" title="Notifications" onclick="openNotificationsModal()">🔔<span class="dot" id="notifDot" style="display:none;"></span></button>
+    <button class="icon-btn" title="Messages" onclick="switchView('messages')">✉️<span class="dot" id="msgDot"></span></button>
+    <div class="user-chip">
+      <img src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?auto=format&fit=crop&w=100&q=70" alt="user">
+      <div class="who"><b id="chipName">—</b><span id="chipRole">—</span></div>
+      <button class="btn small" style="margin-left:8px;background:var(--clay)" onclick="logout()">Log Out</button>
+    </div>
+  </div>
+</header>
+
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <!-- ===== FARMER SIDEBAR ===== -->
+    <div class="side-card role-only farmer" id="sidebarFarmer">
+      <div class="side-head side-head-btn" onclick="switchView('home')" title="Go to Farmer Dashboard"><span class="ico">🧑‍🌾</span> Farmer Dashboard</div>
+      <ul>
+        <li><a href="#" data-view="myproducts" class="side-link"><span class="ico">📦</span>My Products</a></li>
+        <li><a href="#" data-view="farmerorders" class="side-link"><span class="ico">📋</span>Orders</a></li>
+        <li><a href="#" data-view="delivery" class="side-link"><span class="ico">🚚</span>Delivery Tracking</a></li>
+        <li><a href="#" data-view="analytics" class="side-link"><span class="ico">📊</span>Sales Analytics</a></li>
+        <li><a href="#" data-view="tips" class="side-link"><span class="ico">🌾</span>Farming Tips &amp; Weather</a></li>
+        <li><a href="#" data-view="expert" class="side-link"><span class="ico">🩺</span>Disease / Expert Help</a></li>
+        <li><a href="#" data-view="messages" class="side-link"><span class="ico">✉️</span>Messages</a></li>
+      </ul>
+    </div>
+
+    <!-- ===== BUYER SIDEBAR ===== -->
+    <div class="side-card role-only buyer" id="sidebarBuyer">
+      <div class="side-head side-head-btn" onclick="switchView('home')" title="Go to Buyer Dashboard"><span class="ico">🛒</span> Buyer Dashboard</div>
+      <ul>
+        <li><a href="#" data-view="marketplace" class="side-link"><span class="ico">🔎</span>Marketplace Search</a></li>
+        <li><a href="#" data-view="compare" class="side-link"><span class="ico">⚖️</span>Compare Prices</a></li>
+        <li><a href="#" data-view="cart" class="side-link"><span class="ico">🛒</span>Shopping Cart <span class="pill" id="sideCartCount">0</span></a></li>
+        <li><a href="#" data-view="buyerorders" class="side-link"><span class="ico">📦</span>My Orders</a></li>
+        <li><a href="#" data-view="buyerpayments" class="side-link"><span class="ico">💳</span>Payment History</a></li>
+        <li><a href="#" data-view="favorites" class="side-link"><span class="ico">📗</span>Favorite Farms</a></li>
+        <li><a href="#" data-view="weather" class="side-link"><span class="ico">🌦️</span>Weather Alerts</a></li>
+        <li><a href="#" data-view="messages" class="side-link"><span class="ico">✉️</span>Messages</a></li>
+        <li><a href="#" data-view="recommended" class="side-link"><span class="ico">🌽</span>Recommended Crops</a></li>
+      </ul>
+    </div>
+
+    <!-- ===== ADMIN SIDEBAR ===== -->
+    <div class="side-card role-only admin" id="sidebarAdmin">
+      <div class="side-head"><span class="ico">⚙️</span> Admin Panel</div>
+      <ul>
+        <li><a href="#" data-view="adminoverview" class="side-link"><span class="ico">📊</span>Overview & Analytics</a></li>
+        <li><a href="#" data-view="adminusers" class="side-link"><span class="ico">👥</span>User Management</a></li>
+        <li><a href="#" data-view="adminproducts" class="side-link"><span class="ico">📦</span>Product Management</a></li>
+        <li><a href="#" data-view="adminorders" class="side-link"><span class="ico">📋</span>Order Management</a></li>
+        <li><a href="#" data-view="adminpayments" class="side-link"><span class="ico">💳</span>Payment Management</a></li>
+        <li><a href="#" data-view="admincontent" class="side-link"><span class="ico">📝</span>Content & Alerts</a></li>
+        <li><a href="#" data-view="adminquestions" class="side-link"><span class="ico">❓</span>User Questions</a></li>
+        <li><a href="#" data-view="adminmessages" class="side-link"><span class="ico">✉️</span>Message Moderation</a></li>
+        <li><a href="#" data-view="adminsettings" class="side-link"><span class="ico">🔧</span>System Settings</a></li>
+        <li><a href="/admin/" target="_blank" class="side-link"><span class="ico">🛠️</span>Django Admin</a></li>
+      </ul>
+    </div>
+
+    <!-- ===== DRIVER SIDEBAR ===== -->
+    <div class="side-card role-only driver" id="sidebarDriver">
+      <div class="side-head side-head-btn" onclick="switchView('home')" title="Go to Driver Dashboard"><span class="ico">🚚</span> Driver Dashboard</div>
+      <ul>
+        <li><a href="#" data-view="home" class="side-link"><span class="ico">🏠</span>Overview</a></li>
+        <li><a href="#" data-view="driverjobs" class="side-link"><span class="ico">📋</span>Available Jobs</a></li>
+        <li><a href="#" data-view="driverdeliveries" class="side-link"><span class="ico">🚗</span>Active Deliveries</a></li>
+        <li><a href="#" data-view="drivercompleted" class="side-link"><span class="ico">✅</span>Completed Deliveries</a></li>
+        <li><a href="#" data-view="drivervehicles" class="side-link"><span class="ico">🚛</span>My Vehicles</a></li>
+        <li><a href="#" data-view="driverearnings" class="side-link"><span class="ico">💰</span>Earnings</a></li>
+        <li><a href="#" data-view="driverreviews" class="side-link"><span class="ico">⭐</span>Reviews</a></li>
+        <li><a href="#" data-view="driverprofile" class="side-link"><span class="ico">👤</span>My Profile</a></li>
+        <li><a href="#" data-view="messages" class="side-link"><span class="ico">✉️</span>Messages</a></li>
+      </ul>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+
+    <!-- ===== HOME VIEW ===== -->
+    <section class="section-view active" id="view-home">
+      <div class="hero">
+        <h1 id="homeGreeting">Welcome back!</h1>
+        <div class="alert-row" id="homeAlertRow">
+          <!-- FARMER / BUYER: weather + market data -->
+          <div class="alert-card warn clickable role-only-card farmer" onclick="switchView('weather')"><span class="emoji">☁️</span><div><div class="label">Weather Alert</div><div class="value" id="homeWeatherHeadline">Loading…</div></div></div>
+          <div class="alert-card warn clickable role-only-card farmer" onclick="switchView('expert')"><span class="emoji">🍊</span><div><div class="label">Disease Alert</div><div class="value">Leaf Blight Detected Nearby</div></div></div>
+          <div class="alert-card gold clickable role-only-card farmer" onclick="switchView('analytics')"><span class="emoji">🌾</span><div><div class="label">Price Alert</div><div class="value" id="homePriceHeadline">Tomato prices rising</div></div></div>
+
+          <div class="alert-card warn clickable role-only-card buyer" onclick="switchView('weather')"><span class="emoji">🌦️</span><div><div class="label">Weather</div><div class="value" id="homeWeatherHeadlineBuyer">Loading…</div></div></div>
+          <div class="alert-card gold clickable role-only-card buyer" onclick="switchView('buyerorders')"><span class="emoji">📦</span><div><div class="label">My Orders</div><div class="value"><span id="homeBuyerOrders">0</span> on the way</div></div></div>
+          <div class="alert-card clickable role-only-card buyer" onclick="switchView('marketplace')"><span class="emoji">🧺</span><div><div class="label">Fresh Today</div><div class="value"><span id="homeBuyerListings">0</span> fresh listings</div></div></div>
+
+          <div class="alert-card warn clickable role-only-card driver" onclick="switchView('driverdeliveries')"><span class="emoji">🚗</span><div><div class="label">Active Deliveries</div><div class="value"><span id="homeDriverActive">0</span> in progress</div></div></div>
+          <div class="alert-card gold clickable role-only-card driver" onclick="switchView('driverjobs')"><span class="emoji">📋</span><div><div class="label">Available Jobs</div><div class="value"><span id="homeDriverJobs">0</span> open</div></div></div>
+          <div class="alert-card clickable role-only-card driver" onclick="switchView('driverearnings')"><span class="emoji">💰</span><div><div class="label">Earnings</div><div class="value">KSh <span id="homeDriverEarnings">0</span></div></div></div>
+        </div>
+      </div>
+
+      <!-- ===== BUYER HOME ===== -->
+      <div class="grid-2 role-only buyer">
+        <div class="panel">
+          <div class="panel-head"><h3>🧺 Featured Listings</h3><div class="dots"><span></span><span></span><span></span></div></div>
+          <div class="panel-body">
+            <div class="listing-grid" id="featuredGrid"></div>
+            <button class="btn block" onclick="switchView('marketplace')">View More</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>🧾 Buyer Insights</h3><div class="dots"><span></span><span></span><span></span></div></div>
+          <div class="panel-body">
+            <div class="insight-grid">
+              <div class="insight-box clickable" onclick="switchView('buyerorders')"><span class="emoji">📦</span>My Orders: <b id="buyerOrderCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('favorites')"><span class="emoji">❤️</span>Favorite Farmers: <b id="buyerFavCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('messages')"><span class="emoji">✉️</span>Unread Messages: <b id="buyerMsgCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('recommended')"><span class="emoji">🌽</span>Recommended Crops: <b>View</b></div>
+            </div>
+            <button class="btn outline block" style="margin-top:14px;" onclick="switchView('buyerorders')">View My Orders ▾</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== FARMER HOME — Welcome & Quick Launch ===== -->
+      <div class="grid-2 role-only farmer">
+        <div class="panel">
+          <div class="panel-head"><h3>📈 Sales Analytics</h3><div class="dots"><span></span><span></span><span></span></div></div>
+          <div class="panel-body">
+            <div class="sales-wrap">
+              <div class="chart-box">
+                <h4>Income &amp; Sales Trends</h4>
+                <canvas id="salesChart" height="140"></canvas>
+              </div>
+              <div class="stat-stack">
+                <div class="stat-box income"><div><div class="lbl">Total Income</div><div class="val" id="farmerIncomeHome">KSh 0</div></div><button class="btn small" style="background:var(--leaf-800)" onclick="showToast('Payout settled ✔')">Settle Up</button></div>
+                <div class="stat-box crop"><span class="emoji" style="font-size:1.4rem">🍅</span><div><div class="lbl">Top Crop</div><div class="val" id="farmerTopCropHome" style="font-size:1.05rem">—</div></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>🚀 Quick Actions</h3><div class="dots"><span></span><span></span><span></span></div></div>
+          <div class="panel-body">
+            <div class="rec-list">
+              <div class="rec-item" style="cursor:pointer;" onclick="switchView('myproducts')"><span class="emoji">📦</span><div><strong>My Products</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Add, edit &amp; track inventory</p></div></div>
+              <div class="rec-item" style="cursor:pointer;" onclick="switchView('farmerorders')"><span class="emoji">📋</span><div><strong>Incoming Orders</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">View buyer orders &amp; update status</p></div></div>
+              <div class="rec-item" style="cursor:pointer;" onclick="switchView('delivery')"><span class="emoji">🚚</span><div><strong>Delivery Tracking</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Monitor active shipments</p></div></div>
+              <div class="rec-item" style="cursor:pointer;" onclick="switchView('analytics')"><span class="emoji">📊</span><div><strong>Sales Analytics</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Income trends &amp; demand forecasts</p></div></div>
+              <div class="rec-item" style="cursor:pointer;" onclick="switchView('expert')"><span class="emoji">🩺</span><div><strong>Disease / Expert Help</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Upload crop issues, ask experts</p></div></div>
+              <div class="rec-item" style="cursor:pointer;" onclick="switchView('messages')"><span class="emoji">✉️</span><div><strong>Messages</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Communicate with buyers</p></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== DRIVER HOME ===== -->
+      <div class="grid-2 role-only driver">
+        <div class="panel">
+          <div class="panel-head"><h3 id="driverHomeTitle">🚚 My Driver Dashboard</h3><div class="dots"><span></span><span></span><span></span></div></div>
+          <div class="panel-body">
+            <div class="insight-grid">
+              <div class="insight-box clickable" onclick="switchView('driverdeliveries')"><span class="emoji">🚗</span>Active Deliveries: <b id="driverActiveCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverjobs')"><span class="emoji">📋</span>Available Jobs: <b id="driverAvailableCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('drivercompleted')"><span class="emoji">✅</span>Completed: <b id="driverCompletedCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverearnings')"><span class="emoji">💰</span>Total Earnings: <b id="driverEarningsCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverreviews')"><span class="emoji">⭐</span>Rating: <b id="driverRatingCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('drivervehicles')"><span class="emoji">🚛</span>Vehicles: <b id="driverVehicleCount">—</b></div>
+            </div>
+            <div id="driverVerificationBanner" style="margin-top:14px;"></div>
+            <button class="btn outline block" style="margin-top:14px;" onclick="switchView('driverjobs')">Browse Available Jobs ▾</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>🚀 Quick Actions</h3><div class="dots"><span></span><span></span><span></span></div></div>
+          <div class="panel-body">
+            <div class="rec-list">
+              <div class="rec-item clickable" onclick="switchView('driverjobs')"><span class="emoji">📋</span><div><strong>Available Jobs</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Open transport requests you can accept</p></div></div>
+              <div class="rec-item clickable" onclick="switchView('driverdeliveries')"><span class="emoji">🚗</span><div><strong>Active Deliveries</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">See where your loads are right now</p></div></div>
+              <div class="rec-item clickable" onclick="switchView('drivervehicles')"><span class="emoji">🚛</span><div><strong>My Vehicles</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Capacity, insurance &amp; inspection</p></div></div>
+              <div class="rec-item clickable" onclick="switchView('driverearnings')"><span class="emoji">💰</span><div><strong>Earnings</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Paid and pending payouts</p></div></div>
+              <div class="rec-item clickable" onclick="switchView('driverprofile')"><span class="emoji">👤</span><div><strong>My Profile</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Licence and service areas</p></div></div>
+              <div class="rec-item clickable" onclick="switchView('messages')"><span class="emoji">✉️</span><div><strong>Messages</strong><p style="margin:3px 0 0;font-size:0.8rem;color:var(--ink-soft);font-weight:normal;">Coordinate with farmers &amp; buyers</p></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="feature-strip role-only-card farmer">
+        <div class="feature-card" onclick="switchView('tips')">
+          <img src="https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=300&q=70" alt="disease">
+          <div class="txt"><h4>🩺 AI Disease Detection</h4><p>Upload a leaf photo for instant diagnosis</p></div>
+        </div>
+        <div class="feature-card" onclick="switchView('delivery')">
+          <img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=300&q=70" alt="delivery">
+          <div class="txt"><h4>🚚 Secure Payments &amp; Delivery</h4><p>Track your orders in real time</p></div>
+        </div>
+        <div class="feature-card" onclick="switchView('expert')">
+          <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=300&q=70" alt="expert">
+          <div class="txt"><h4>💬 Expert Support</h4><p>Ask an agronomist anytime</p></div>
+        </div>
+      </div>
+
+      <div class="feature-strip role-only-card buyer">
+        <div class="feature-card" onclick="switchView('marketplace')">
+          <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=300&q=70" alt="market">
+          <div class="txt"><h4>🧺 Browse the Market</h4><p>Fresh produce from verified farms</p></div>
+        </div>
+        <div class="feature-card" onclick="switchView('compare')">
+          <img src="https://images.unsplash.com/photo-1553909489-cd47e0907980?auto=format&fit=crop&w=300&q=70" alt="compare">
+          <div class="txt"><h4>⚖️ Compare Prices</h4><p>Find the best deal on any crop</p></div>
+        </div>
+        <div class="feature-card" onclick="switchView('favorites')">
+          <img src="https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=300&q=70" alt="farms">
+          <div class="txt"><h4>📗 Favorite Farms</h4><p>Buy again from farms you trust</p></div>
+        </div>
+      </div>
+
+      <div class="feature-strip role-only-card driver">
+        <div class="feature-card" onclick="switchView('driverjobs')">
+          <img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=300&q=70" alt="jobs">
+          <div class="txt"><h4>📋 Find Transport Jobs</h4><p>New farmland pickup requests daily</p></div>
+        </div>
+        <div class="feature-card" onclick="switchView('driverearnings')">
+          <img src="https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=300&q=70" alt="earnings">
+          <div class="txt"><h4>💰 Get Paid Per Trip</h4><p>Track M-Pesa payouts per delivery</p></div>
+        </div>
+        <div class="feature-card" onclick="switchView('driverprofile')">
+          <img src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=300&q=70" alt="profile">
+          <div class="txt"><h4>🚛 Keep Your Papers Valid</h4><p>Licence, insurance &amp; logbook</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MARKETPLACE / SEARCH PRODUCE ===== -->
+    <section class="section-view role-only buyer" id="view-marketplace">
+      <div class="panel">
+        <div class="panel-head"><h3>🔎 Marketplace Search</h3><button class="btn small gold" onclick="switchView('cart')">🛒 View Cart (<span id="marketCartCount">0</span>)</button></div>
+        <div class="panel-body">
+          <div class="toolbar">
+            <input type="text" id="searchInput" placeholder="Search produce, e.g. tomatoes, maize…">
+            <select id="filterLocation">
+              <option value="">All Locations</option>
+            </select>
+            <select id="sortPrice">
+              <option value="">Sort by</option>
+              <option value="low">Price: Low to High</option>
+              <option value="high">Price: High to Low</option>
+            </select>
+          </div>
+          <p id="marketStatus" style="color:var(--ink-soft);font-size:0.85rem;margin:0 0 12px;">Loading produce…</p>
+          <div class="listing-grid" id="marketGrid" style="grid-template-columns:repeat(4,1fr)"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== COMPARE PRICES (Buyer) ===== -->
+    <section class="section-view role-only buyer" id="view-compare">
+      <div class="panel">
+        <div class="panel-head"><h3>⚖️ Compare Prices</h3></div>
+        <div class="panel-body">
+          <p style="color:var(--ink-soft);font-size:0.88rem;margin-bottom:16px;">Compare the same crop from different farmers to find the best deal.</p>
+          <div class="toolbar" style="margin-bottom:18px;">
+            <input type="text" id="compareSearch" placeholder="Search crop, e.g. maize, rice…" oninput="renderComparePrices()">
+          </div>
+          <div id="comparePricesGrid" class="listing-grid" style="grid-template-columns:repeat(3,1fr)"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FARMER: MY PRODUCTS ===== -->
+    <section class="section-view role-only farmer" id="view-myproducts">
+      <div class="panel">
+        <div class="panel-head"><h3>📦 My Products</h3></div>
+        <div class="panel-body">
+          <table class="data-table" id="myProductsTable">
+            <thead><tr><th>Product</th><th>Price/kg</th><th>Qty (kg)</th><th>Location</th><th>Status</th></tr></thead>
+            <tbody><tr><td colspan="5">Loading products…</td></tr></tbody>
+          </table>
+          <h3 style="margin-top:26px;">➕ Add New Product</h3>
+          <form id="addProductForm" class="form-grid" onsubmit="return addProduct(event)">
+            <div><label>Product Name</label><input required id="npName" placeholder="e.g. Fresh Spinach"></div>
+            <div><label>Category</label><input id="npCategory" placeholder="e.g. Vegetables"></div>
+            <div><label>Price (KSh/kg)</label><input required id="npPrice" type="number" min="0" step="0.01" placeholder="150"></div>
+            <div><label>Quantity (kg)</label><input required id="npQty" type="number" min="0" placeholder="200"></div>
+            <div style="grid-column:1/-1;"><label>Location</label><input required id="npLoc" placeholder="e.g. Kisii"></div>
+            <div style="grid-column:1/-1;"><label>Description</label><textarea id="npDesc" rows="2" placeholder="Brief description of your produce…"></textarea></div>
+            <div style="grid-column:1/-1;"><button class="btn gold" type="submit">+ Add Product</button></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== BUYER: SHOPPING CART & M-PESA CHECKOUT ===== -->
+    <section class="section-view role-only buyer" id="view-cart">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>🛒 Shopping Cart &amp; M-Pesa Checkout</h3>
+          <button class="btn small outline" style="border-color:#fff;color:#fff;" onclick="switchView('marketplace')">← Continue Shopping</button>
+        </div>
+        <div class="panel-body">
+          <div id="cartItemsContainer"></div>
+          <div id="cartCheckoutSummary" style="display:none; margin-top:20px; grid-template-columns:1.2fr 1fr; gap:20px;">
+            <div class="chart-box">
+              <h4>Delivery &amp; M-Pesa Details</h4>
+              <label class="field-label">Delivery Address / Town</label>
+              <input id="checkoutAddress" class="input" placeholder="e.g. Westlands, Nairobi">
+              <label class="field-label">M-Pesa Phone Number</label>
+              <input id="checkoutPhone" class="input" type="tel" placeholder="0712345678 or 254712345678">
+              <p class="muted" style="margin-top:8px;">
+                All payments go to the central Smart Agric account via Safaricom M-Pesa STK Push.
+                After payment, an administrator reviews and approves your order before seller dispatch.
+              </p>
+              <div id="checkoutSimControls" style="margin-top:10px;"></div>
+            </div>
+            <div class="chart-box">
+              <h4>Complete Order Summary</h4>
+              <div class="rec-list" style="margin-top:8px;">
+                <div class="rec-item" style="justify-content:space-between;"><span>Product Subtotal</span><strong id="checkoutSubtotal">KSh 0</strong></div>
+                <div class="rec-item" style="justify-content:space-between;"><span>Delivery Charges</span><strong id="checkoutDeliveryFee">KSh 250</strong></div>
+                <div class="rec-item" style="justify-content:space-between;background:#e1f0d8;border-color:var(--leaf-600);"><span>Total Amount</span><strong id="checkoutGrandTotal" style="font-size:1.1rem;color:var(--leaf-900);">KSh 0</strong></div>
+              </div>
+              <div id="checkoutErrorBox" style="margin-top:10px;"></div>
+              <button id="checkoutPayBtn" class="btn gold block" onclick="submitCartCheckout()">Pay with M-Pesa 📲</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FARMER: INCOMING ORDERS ===== -->
+    <section class="section-view role-only farmer" id="view-farmerorders">
+      <div class="panel">
+        <div class="panel-head"><h3>📋 Incoming Approved Orders</h3></div>
+        <div class="panel-body">
+          <div id="farmerPendingApprovalNotice" style="margin-bottom:14px;"></div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Order Ref</th><th>Buyer</th><th>Product</th><th>Qty</th><th>Produce Total</th><th>Payment</th><th>Approval</th><th>Delivery</th><th>Action</th></tr></thead>
+              <tbody id="farmerOrdersBody"><tr><td colspan="9">Loading orders…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== BUYER: MY ORDERS ===== -->
+    <section class="section-view role-only buyer" id="view-buyerorders">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>📦 My Orders</h3>
+          <button class="btn small gold" onclick="switchView('buyerpayments')">💳 Payment History</button>
+        </div>
+        <div class="panel-body">
+          <div id="buyerPaymentConfirmationBox" style="margin-bottom:16px;"></div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Order Ref</th><th>Farmer</th><th>Product</th><th>Qty</th><th>Breakdown</th><th>Total</th><th>Payment</th><th>Admin Approval</th><th>Order Status</th><th>Action</th></tr></thead>
+              <tbody id="buyerOrdersBody"><tr><td colspan="10">Loading orders…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== BUYER: PAYMENT HISTORY ===== -->
+    <section class="section-view role-only buyer" id="view-buyerpayments">
+      <div class="panel">
+        <div class="panel-head"><h3>💳 My M-Pesa Payment History</h3></div>
+        <div class="panel-body">
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Order Ref</th><th>Products</th><th>Phone</th><th>Amount</th><th>M-Pesa Receipt</th><th>Payment Status</th><th>Order Approval</th><th>Details</th></tr></thead>
+              <tbody id="buyerPaymentsBody"><tr><td colspan="9">Loading payment history…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== DELIVERY TRACKING ===== -->
+    <section class="section-view role-only farmer" id="view-delivery">
+      <div class="panel">
+        <div class="panel-head"><h3>🚚 Delivery Tracking</h3></div>
+        <div class="panel-body">
+          <p style="color:var(--ink-soft); font-size:0.85rem; margin-bottom:16px;">
+            Track the delivery status of your orders. Farmers update status; buyers follow progress here.
+          </p>
+          <div id="deliveryTrackingList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FAVORITE FARMS ===== -->
+    <section class="section-view role-only buyer" id="view-favorites">
+      <div class="panel">
+        <div class="panel-head"><h3>📗 Favorite Farms</h3></div>
+        <div class="panel-body">
+          <div class="listing-grid" id="favoriteGrid" style="grid-template-columns:repeat(3,1fr)"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SALES ANALYTICS (full) ===== -->
+    <section class="section-view role-only farmer" id="view-analytics">
+      <div class="panel">
+        <div class="panel-head"><h3>📊 Sales Analytics</h3></div>
+        <div class="panel-body">
+          <div class="sales-wrap">
+            <div class="chart-box"><h4>Income &amp; Sales Trends (6 months)</h4><canvas id="salesChart2" height="150"></canvas></div>
+            <div class="stat-stack">
+              <div class="stat-box income"><div><div class="lbl">Paid Sales Revenue (<span id="analyticsPaidCount">0</span> paid orders)</div><div class="val" id="analyticsTotalIncome">KSh 0</div></div></div>
+              <div class="stat-box crop"><div><div class="lbl">Admin-Approved Revenue (<span id="analyticsApprovedCount">0</span> orders)</div><div class="val" id="analyticsApprovedIncome" style="font-size:1.1rem">KSh 0</div></div></div>
+              <div class="stat-box crop"><div><div class="lbl">Awaiting Admin Approval</div><div class="val" id="analyticsPendingApprovalCount" style="font-size:1.05rem">0 orders</div></div></div>
+              <div class="stat-box crop"><div><div class="lbl">Best Seller</div><div class="val" id="analyticsBestSeller" style="font-size:1.05rem">—</div></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== FARMING TIPS & AI DISEASE ===== -->
+    <section class="section-view role-only farmer" id="view-tips">
+      <div class="panel">
+        <div class="panel-head"><h3>🌾 Farming Tips &amp; Weather Alerts</h3></div>
+        <div class="panel-body">
+          <div class="rec-list" id="farmingTipsList">
+            <div class="rec-item"><span class="emoji">🥬</span>Plant cabbage now — soil moisture is ideal this week.</div>
+            <div class="rec-item"><span class="emoji">🌽</span>Maize planting window opens in 2 weeks for your region.</div>
+          </div>
+          <h3 style="margin-top:24px;">🌦️ Live Weather Alerts</h3>
+          <div class="alert-row" id="tipsWeatherRow" style="margin-top:10px;"></div>
+          <h3 style="margin-top:24px;">🤖 AI Disease Detection</h3>
+          <p style="color:var(--ink-soft);font-size:0.88rem;">Upload a photo of an affected leaf and get an instant diagnosis.</p>
+          <input type="file" id="diseaseImageInput" style="display:none;" accept="image/*" onchange="uploadDiseaseImage(event)">
+          <button class="btn gold" onclick="document.getElementById('diseaseImageInput').click()">Upload Leaf Photo</button>
+          <h3 style="margin-top:24px;">📋 Previous Disease Reports</h3>
+          <div id="diseaseReportsList" class="rec-list">
+            <p style="color:var(--ink-soft); font-size:0.85rem;">No disease reports uploaded yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== WEATHER ===== -->
+    <section class="section-view role-only farmer buyer" id="view-weather">
+      <div class="panel">
+        <div class="panel-head"><h3>🌦️ Weather &amp; Farming Recommendations</h3></div>
+        <div class="panel-body">
+          <div class="alert-row" id="weatherAlertRow">
+            <div class="alert-card"><span class="emoji">🌤️</span><div><div class="label">Today</div><div class="value">28°C, Sunny</div></div></div>
+            <div class="alert-card"><span class="emoji">💧</span><div><div class="label">Soil Moisture</div><div class="value">Good</div></div></div>
+            <div class="alert-card gold"><span class="emoji">🌱</span><div><div class="label">Advice</div><div class="value">No Alerts</div></div></div>
+          </div>
+          <h3 style="margin-top:24px;">⚠️ Active Weather Warnings</h3>
+          <div id="weatherAlertDetailsList" class="rec-list">
+            <p style="color:var(--ink-soft); font-size:0.85rem;">No active weather alerts.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== EXPERT HELP / DISEASE REPORTS (shared) ===== -->
+    <section class="section-view role-only farmer" id="view-expert">
+      <div class="panel">
+        <div class="panel-head"><h3>🩺 Disease Reports &amp; Expert Help</h3></div>
+        <div class="panel-body">
+
+          <!-- AI Disease Detection (visible for all) -->
+          <h3>🤖 AI Disease Detection</h3>
+          <p style="color:var(--ink-soft);font-size:0.88rem;margin-bottom:10px;">Upload a photo of an affected leaf for instant diagnosis.</p>
+          <input type="file" id="diseaseImageInput2" style="display:none;" accept="image/*" onchange="uploadDiseaseImage2(event)">
+          <button class="btn gold" onclick="document.getElementById('diseaseImageInput2').click()">Upload Leaf Photo</button>
+          <div id="diseaseReportsList2" class="rec-list" style="margin-top:16px;">
+            <p style="color:var(--ink-soft); font-size:0.85rem;">No disease reports yet.</p>
+          </div>
+
+          <hr style="border:none;border-top:1px solid #e5ddc8;margin:24px 0;">
+
+          <!-- Ask Agronomist -->
+          <h3>💬 Ask an Agronomist (AI-Powered)</h3>
+          <p style="color:var(--ink-soft);font-size:0.88rem;margin-bottom:12px;">Ask a verified agronomist about crops, pests, soil or pricing. Answers are instant and AI-powered.</p>
+          <div class="form-grid">
+            <div style="grid-column:1/-1;"><label>Your Question</label><textarea rows="4" id="expertQ" placeholder="e.g. How do I treat leaf blight on tomatoes?"></textarea></div>
+          </div>
+          <button class="btn gold" style="margin-top:14px;" onclick="askExpert()">Ask an Agronomist</button>
+
+          <h3 style="margin-top:24px;">📋 Agronomist Q&amp;A History</h3>
+          <div id="expertQuestionsList" class="rec-list">
+            <p style="color:var(--ink-soft); font-size:0.85rem;">No questions asked yet.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MESSAGES INBOX ===== -->
+    <section class="section-view" id="view-messages">
+      <div class="panel">
+        <div class="panel-head"><h3>✉️ Messages</h3></div>
+        <div class="panel-body">
+          <p style="color:var(--ink-soft);font-size:0.85rem;margin-bottom:16px;">Your conversations with farmers and buyers.</p>
+          <div id="messagesList" class="rec-list">
+            <p style="color:var(--ink-soft); font-size:0.85rem;">Loading messages…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== RECOMMENDED CROPS (Buyer) ===== -->
+    <section class="section-view role-only buyer" id="view-recommended">
+      <div class="panel">
+        <div class="panel-head"><h3>🌽 Recommended Crops</h3></div>
+        <div class="panel-body">
+          <p style="color:var(--ink-soft);font-size:0.88rem;margin-bottom:16px;">Insights on seasonal availability, demand and best buys in your region.</p>
+          <div class="rec-list" id="recommendedCropsList">
+            <div class="rec-item"><span class="emoji">🥬</span><div><strong>Cabbage</strong><p style="margin:3px 0 0;font-size:0.82rem;color:var(--ink-soft);font-weight:normal;">High availability this season — prices are low. Great time to buy.</p></div></div>
+            <div class="rec-item"><span class="emoji">🍅</span><div><strong>Tomatoes</strong><p style="margin:3px 0 0;font-size:0.82rem;color:var(--ink-soft);font-weight:normal;">Peak harvest month. Many farmers listing fresh stock now.</p></div></div>
+            <div class="rec-item"><span class="emoji">🌽</span><div><strong>Maize</strong><p style="margin:3px 0 0;font-size:0.82rem;color:var(--ink-soft);font-weight:normal;">Demand rising in eastern regions. Stock up before prices increase.</p></div></div>
+            <div class="rec-item"><span class="emoji">🌶️</span><div><strong>Chilies</strong><p style="margin:3px 0 0;font-size:0.82rem;color:var(--ink-soft);font-weight:normal;">↑ High demand forecast. Consider buying from multiple farmers.</p></div></div>
+            <div class="rec-item"><span class="emoji">🥕</span><div><strong>Carrots</strong><p style="margin:3px 0 0;font-size:0.82rem;color:var(--ink-soft);font-weight:normal;">Steady supply across all regions. Good value crop this week.</p></div></div>
+            <div class="rec-item"><span class="emoji">🧅</span><div><strong>Onions</strong><p style="margin:3px 0 0;font-size:0.82rem;color:var(--ink-soft);font-weight:normal;">Price dip expected next week. Wait for better deals.</p></div></div>
+          </div>
+          <button class="btn gold block" style="margin-top:18px;" onclick="switchView('marketplace')">Browse Marketplace →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMIN: OVERVIEW ===== -->
+    <section class="section-view role-only admin" id="view-adminoverview">
+      <div class="panel">
+        <div class="panel-head"><h3>📊 Overview & Analytics</h3></div>
+        <div class="panel-body">
+          <div class="insight-grid" id="adminOverviewStats">
+            <div class="insight-box"><span class="emoji">👥</span>Total Users: <b id="adminStatUsers">—</b></div>
+            <div class="insight-box"><span class="emoji">📦</span>Total Products: <b id="adminStatProducts">—</b></div>
+            <div class="insight-box"><span class="emoji">📋</span>Total Orders: <b id="adminStatOrders">—</b></div>
+            <div class="insight-box"><span class="emoji">❓</span>Pending Questions: <b id="adminStatQuestions">—</b></div>
+            <div class="insight-box clickable" onclick="switchView('adminpayments')"><span class="emoji">⏳</span>Paid Orders Awaiting Approval: <b id="adminStatPendingApprovals">—</b></div>
+            <div class="insight-box clickable" onclick="switchView('adminpayments')"><span class="emoji">💰</span>Total M-Pesa Collected: <b id="adminStatRevenue">—</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMIN: USER MANAGEMENT ===== -->
+    <section class="section-view role-only admin" id="view-adminusers">
+      <div class="panel">
+        <div class="panel-head"><h3>👥 User Management</h3></div>
+        <div class="panel-body">
+          <table class="data-table" id="adminUsersTable">
+            <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Verified?</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMIN: PRODUCT MANAGEMENT ===== -->
+    <section class="section-view role-only admin" id="view-adminproducts">
+      <div class="panel">
+        <div class="panel-head"><h3>📦 Product Management</h3></div>
+        <div class="panel-body">
+          <table class="data-table" id="adminProductsTable">
+            <thead><tr><th>Product</th><th>Farmer</th><th>Price/kg</th><th>Status</th><th>Approved?</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMIN: ORDER MANAGEMENT ===== -->
+    <section class="section-view role-only admin" id="view-adminorders">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>📋 Order Management &amp; Approval</h3>
+          <button class="btn small gold" onclick="switchView('adminpayments')">💳 Open Payment Management</button>
+        </div>
+        <div class="panel-body">
+          <div class="table-scroll">
+            <table class="data-table" id="adminOrdersTable">
+              <thead><tr><th>Order Ref</th><th>Buyer</th><th>Farmer</th><th>Product</th><th>Total</th><th>Payment</th><th>Approval</th><th>Delivery</th><th>Action</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMIN: PAYMENT MANAGEMENT & APPROVAL WORKFLOW ===== -->
+    <section class="section-view role-only admin" id="view-adminpayments">
+      <div class="panel">
+        <div class="panel-head"><h3>💳 M-Pesa Payment Management</h3></div>
+        <div class="panel-body">
+          <div class="insight-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:20px;">
+            <div class="insight-box"><span class="emoji">🧾</span>All Transactions: <b id="adminPayAllCount">0</b></div>
+            <div class="insight-box"><span class="emoji">✅</span>Successful: <b id="adminPaySuccessCount">0</b> (<span id="adminPaySuccessTotal">KSh 0</span>)</div>
+            <div class="insight-box"><span class="emoji">⏳</span>Pending: <b id="adminPayPendingCount">0</b></div>
+            <div class="insight-box"><span class="emoji">❌</span>Failed: <b id="adminPayFailedCount">0</b></div>
+            <div class="insight-box"><span class="emoji">🚫</span>Cancelled: <b id="adminPayCancelledCount">0</b></div>
+            <div class="insight-box"><span class="emoji">🛡️</span>Awaiting Approval: <b id="adminPayAwaitingCount">0</b></div>
+          </div>
+
+          <h3>🛡️ Paid Orders Awaiting Administrator Approval</h3>
+          <p class="muted" style="margin:4px 0 12px;">Paid orders do not reach the seller until you review and approve them.</p>
+          <div class="table-scroll" style="margin-bottom:26px;">
+            <table class="data-table">
+              <thead><tr><th>Order Ref</th><th>Buyer</th><th>Seller</th><th>Product</th><th>Total (incl. Delivery)</th><th>M-Pesa Receipt</th><th>Paid Date</th><th>Action</th></tr></thead>
+              <tbody id="adminPendingApprovalBody"><tr><td colspan="8">Loading…</td></tr></tbody>
+            </table>
+          </div>
+
+          <h3>📊 All M-Pesa Transactions</h3>
+          <div class="toolbar" style="margin:10px 0 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <button type="button" class="btn small" data-pay-filter="" onclick="filterAdminPayments('', this)">All</button>
+            <button type="button" class="btn small outline" data-pay-filter="success" onclick="filterAdminPayments('success', this)">Successful</button>
+            <button type="button" class="btn small outline" data-pay-filter="pending" onclick="filterAdminPayments('pending', this)">Pending</button>
+            <button type="button" class="btn small outline" data-pay-filter="failed" onclick="filterAdminPayments('failed', this)">Failed</button>
+            <button type="button" class="btn small outline" data-pay-filter="cancelled" onclick="filterAdminPayments('cancelled', this)">Cancelled</button>
+            <input type="text" id="adminPaySearch" placeholder="Search receipt, phone, buyer, order…" style="max-width:260px;" oninput="loadAdminPayments()">
+          </div>
+          <div class="table-scroll" style="margin-bottom:26px;">
+            <table class="data-table">
+              <thead><tr><th>ID</th><th>Order Ref</th><th>Buyer</th><th>Phone</th><th>Amount</th><th>M-Pesa Receipt</th><th>Payment Status</th><th>Order Approval</th><th>Date</th><th>Details</th></tr></thead>
+              <tbody id="adminPaymentsBody"><tr><td colspan="10">Loading transactions…</td></tr></tbody>
+            </table>
+          </div>
+
+          <h3>📜 Administrator Decision Audit Trail</h3>
+          <div class="table-scroll" style="margin-top:10px;">
+            <table class="data-table">
+              <thead><tr><th>Date</th><th>Order Ref</th><th>Product</th><th>Buyer</th><th>Amount</th><th>Decision</th><th>Administrator</th><th>Note / Reason</th></tr></thead>
+              <tbody id="adminAuditTrailBody"><tr><td colspan="8">Loading audit trail…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMIN: CONTENT & ALERTS ===== -->
+    <section class="section-view role-only admin" id="view-admincontent">
+      <div class="panel">
+        <div class="panel-head"><h3>📝 Content & Alerts</h3></div>
+        <div class="panel-body">
+          <p style="color:var(--ink-soft);font-size:0.88rem;">Manage weather alerts and farming tips to keep your community informed.</p>
+          <div class="form-grid">
+            <div><label>Content Type</label>
+              <select id="adminContentType" onchange="toggleAdminContentForm()">
+                <option value="weather">Weather Alert</option>
+                <option value="tip">Farming Tip</option>
+              </select>
+            </div>
+          </div>
+          
+          <!-- Weather Alert Form -->
+          <form id="adminWeatherForm" class="form-grid" style="margin-top:16px;" onsubmit="return createAdminWeather(event)">
+            <div><label>Region</label><input required id="awRegion" placeholder="e.g. All Regions"></div>
+            <div><label>Severity</label>
+              <select id="awSeverity">
+                <option value="info">Info</option>
+                <option value="warning">Warning</option>
+                <option value="severe">Severe</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;"><label>Headline</label><input required id="awHeadline" placeholder="e.g. Heavy Rainfall Expected"></div>
+            <div style="grid-column:1/-1;"><label>Detail</label><textarea id="awDetail" rows="2" placeholder="More details..."></textarea></div>
+            <div style="grid-column:1/-1;"><label>Starts At</label><input required type="datetime-local" id="awStartsAt"></div>
+            <div style="grid-column:1/-1;"><button class="btn gold block" type="submit">Publish Weather Alert</button></div>
+          </form>
+
+          <!-- Farming Tip Form -->
+          <form id="adminTipForm" class="form-grid" style="display:none; margin-top:16px;" onsubmit="return createAdminTip(event)">
+            <div><label>Title</label><input required id="atTitle" placeholder="e.g. Optimal Soil pH"></div>
+            <div><label>Icon / Emoji</label><input id="atIcon" placeholder="e.g. 🌱"></div>
+            <div style="grid-column:1/-1;"><label>Body</label><textarea required id="atBody" rows="3" placeholder="Explain the tip here..."></textarea></div>
+            <div style="grid-column:1/-1;"><button class="btn gold block" type="submit">Publish Farming Tip</button></div>
+          </form>
+
+          <h3 style="margin-top:26px;">📢 Published Alerts</h3>
+          <div id="adminAlertsList" class="rec-list" style="margin-top:10px;">
+            <p style="color:var(--ink-soft);font-size:0.85rem;">Loading alerts…</p>
+          </div>
+
+          <h3 style="margin-top:26px;">🌱 Published Tips</h3>
+          <div id="adminTipsList" class="rec-list" style="margin-top:10px;">
+            <p style="color:var(--ink-soft);font-size:0.85rem;">Loading tips…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMIN: MESSAGE MODERATION ===== -->
+    <section class="section-view role-only admin" id="view-adminmessages">
+      <div class="panel">
+        <div class="panel-head"><h3>✉️ Message Moderation</h3></div>
+        <div class="panel-body">
+          <p style="color:var(--ink-soft); font-size:0.85rem; margin-bottom:14px;">Every conversation on the platform in one feed.</p>
+          <div id="adminMessagesList" class="rec-list">
+            <p style="color:var(--ink-soft);font-size:0.85rem;">Loading messages…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== ADMIN: SYSTEM SETTINGS ===== -->
+    <section class="section-view role-only admin" id="view-adminsettings">
+      <div class="panel">
+        <div class="panel-head"><h3>🔧 System Settings</h3></div>
+        <div class="panel-body">
+          <p style="color:var(--ink-soft); font-size:0.85rem; margin-bottom:14px;">Live platform state. Integrations are configured on the server.</p>
+          <div id="adminSettingsList" class="rec-list">
+            <p style="color:var(--ink-soft);font-size:0.85rem;">Loading settings…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  <!-- =========================================================
+     DRIVER VIEWS (rendered from /api/dashboard/summary/)
+  ========================================================= -->
+  <div class="section-view role-only driver" id="view-driverjobs">
+    <div class="panel">
+      <div class="panel-head"><h3>📋 Available Jobs</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-body">
+        <p style="color:var(--ink-soft);font-size:0.88rem;margin-bottom:16px;">Open transport requests from farmers and buyers. Verified drivers can accept a job from the driver app.</p>
+        <div id="driverJobsList" class="rec-list"><p style="color:var(--ink-soft);font-size:0.85rem;">Loading jobs…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-view role-only driver" id="view-driverdeliveries">
+    <div class="panel">
+      <div class="panel-head"><h3>🚗 Active Deliveries</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-body">
+        <p style="color:var(--ink-soft);font-size:0.88rem;margin-bottom:16px;">Deliveries currently assigned to you. Update progress from the driver app so farmers and buyers can follow along.</p>
+        <div id="driverActiveList" class="rec-list"><p style="color:var(--ink-soft);font-size:0.85rem;">Loading deliveries…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-view role-only driver" id="view-drivercompleted">
+    <div class="panel">
+      <div class="panel-head"><h3>✅ Completed Deliveries</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-body">
+        <div id="driverCompletedList" class="rec-list"><p style="color:var(--ink-soft);font-size:0.85rem;">Loading deliveries…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-view role-only driver" id="view-drivervehicles">
+    <div class="panel">
+      <div class="panel-head"><h3>🚛 My Vehicles</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-body">
+        <table class="data-table">
+          <thead><tr><th>Vehicle</th><th>Type</th><th>Capacity</th><th>Insurance</th><th>Inspection</th><th>Status</th></tr></thead>
+          <tbody id="driverVehiclesBody"><tr><td colspan="6">Loading vehicles…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-view role-only driver" id="view-driverearnings">
+    <div class="panel">
+      <div class="panel-head"><h3>💰 Earnings</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-body">
+        <div class="alert-row" id="driverEarningsSummary" style="margin-bottom:18px;"></div>
+        <table class="data-table">
+          <thead><tr><th>Date</th><th>Amount (KSh)</th><th>Status</th><th>M-Pesa Ref</th></tr></thead>
+          <tbody id="driverEarningsBody"><tr><td colspan="4">Loading earnings…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-view role-only driver" id="view-driverreviews">
+    <div class="panel">
+      <div class="panel-head"><h3>⭐ Reviews</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-body">
+        <p id="driverRatingSummary" style="color:var(--ink-soft);font-size:0.88rem;margin-bottom:14px;">Loading rating…</p>
+        <div id="driverReviewsList" class="rec-list"><p style="color:var(--ink-soft);font-size:0.85rem;">Loading reviews…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-view role-only driver" id="view-driverprofile">
+    <div class="panel">
+      <div class="panel-head"><h3>👤 My Driver Profile</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-body">
+        <div class="insight-grid" id="driverProfileGrid">
+          <div class="insight-box"><span class="emoji">👤</span>Name: <b id="drvName">—</b></div>
+          <div class="insight-box"><span class="emoji">🛡️</span>Verification: <b id="drvStatus">—</b></div>
+          <div class="insight-box"><span class="emoji">📍</span>County: <b id="drvCounty">—</b></div>
+          <div class="insight-box"><span class="emoji">🏙️</span>Town: <b id="drvTown">—</b></div>
+          <div class="insight-box"><span class="emoji">🪪</span>Licence class: <b id="drvClass">—</b></div>
+          <div class="insight-box"><span class="emoji">📅</span>Experience: <b id="drvExperience">—</b></div>
+        </div>
+        <p style="color:var(--ink-soft);font-size:0.88rem;margin-top:16px;"><strong>Areas served:</strong> <span id="drvAreas">—</span></p>
+        <div id="driverDocsList" class="rec-list" style="margin-top:16px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ADMIN: ALL USER QUESTIONS ===== -->
+    <section class="section-view role-only admin" id="view-adminquestions">
+      <div class="panel">
+        <div class="panel-head"><h3>❓ All User Questions</h3></div>
+        <div class="panel-body">
+          <p style="color:var(--ink-soft); font-size:0.85rem; margin-bottom:16px;">
+            Review questions submitted by all users. Manage answers in
+            <a href="/admin/agricapp/expertquestion/" target="_blank" style="color:var(--leaf-700); font-weight:700;">Django Admin</a>.
+          </p>
+          <div id="adminQuestionsList" class="rec-list">
+            <p style="color:var(--ink-soft); font-size:0.85rem;">Loading questions...</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="footer-note">🌿 Smart Agric — Grow • Trade • Prosper · Connecting Farmers, Buyers &amp; Drivers across Kenya.</div>
+</div>
+
+
+<!-- ===== CONTACT / MESSAGE MODAL ===== -->
+<div class="modal-backdrop" id="contactModal">
+  <div class="modal">
+    <span class="close-x" onclick="closeModal()">✕</span>
+    <h3 id="modalTitle">Contact Farmer</h3>
+    <div class="form-grid">
+      <div style="grid-column:1/-1;"><label>Message</label><textarea rows="3" id="contactMsg" placeholder="Hi, is this still available?"></textarea></div>
+    </div>
+    <button class="btn gold block" onclick="sendContactMessage()">Send Message</button>
+  </div>
+</div>
+
+<!-- ===== GENERIC MODAL (payment / reply / forms) ===== -->
+<div class="modal-backdrop" id="appModal">
+  <div class="modal">
+    <span class="close-x" onclick="closeModal()">✕</span>
+    <h3 id="appModalTitle">Title</h3>
+    <div id="appModalBody"></div>
+    <div style="display:flex;gap:10px;margin-top:16px;">
+      <button class="btn gold block" id="appModalConfirm" onclick="runModalConfirm()">Confirm</button>
+      <button class="btn ghost block" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PASSWORD RESET MODAL ===== -->
+<div class="modal-backdrop" id="resetModal">
+  <div class="modal">
+    <span class="close-x" onclick="closeResetModal()">✕</span>
+    <h3 id="resetModalTitle">🔑 Reset Password</h3>
+
+    <!-- Step 1: Request Reset -->
+    <form id="resetRequestForm" onsubmit="return handleResetRequest(event)">
+      <p class="auth-hint">Enter your email address and we'll send you a verification code.</p>
+      <div class="form-grid" style="grid-template-columns:1fr; margin-bottom:12px;">
+        <div>
+          <label>Email Address</label>
+          <input required type="email" id="resetRequestEmail" placeholder="you@example.com">
+        </div>
+      </div>
+      <div id="resetRequestError" class="auth-error" style="margin-bottom:10px;"></div>
+      <button class="btn gold block" type="submit">Send Verification Code</button>
+    </form>
+
+    <!-- Step 2: Confirm Reset -->
+    <form id="resetConfirmForm" style="display:none;" onsubmit="return handleResetConfirm(event)">
+      <p class="auth-hint">Enter the 6-digit code sent to your email and choose a new password.</p>
+      <div class="form-grid" style="grid-template-columns:1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label>Email Address</label>
+          <input required type="email" id="resetConfirmEmail" placeholder="you@example.com" readonly>
+        </div>
+        <div>
+          <label>Verification Code</label>
+          <input required type="text" id="resetConfirmCode" maxlength="6" placeholder="e.g. 482913" pattern="[0-9]{6}">
+        </div>
+        <div>
+          <label>New Password</label>
+          <input required type="password" id="resetConfirmPassword" minlength="8" placeholder="At least 8 characters">
+        </div>
+      </div>
+      <div id="resetConfirmError" class="auth-error" style="margin-bottom:10px;"></div>
+      <button class="btn gold block" type="submit">Set New Password</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/script.js?v=12" defer></script>
+</body>
+</html>

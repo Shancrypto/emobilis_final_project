@@ -1,0 +1,18 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*.sqlite3
+staticfiles/
+
+# Secrets & local config
+.env
+.env.*
+!.env.example
+
+# Uploaded media (user files) — keep the folder, ignore the contents
+media/*
+!media/.gitkeep
+
+# Logs and temporary QA artefacts
+*.log
+tmp_*
