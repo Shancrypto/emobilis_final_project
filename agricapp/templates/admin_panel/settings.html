@@ -1,0 +1,54 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Settings — Smart Agric Admin{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+{% block content %}
+
+<div class="ap-grid-2">
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>💳 M-Pesa / Daraja Configuration</h3></div>
+    <div class="ap-panel-body">
+      <div class="ap-detail-grid">
+        <div class="ap-kv"><div class="k">Mode</div><div class="v">{{ mpesa_mode|upper }}</div></div>
+        <div class="ap-kv"><div class="k">Environment</div><div class="v">{{ mpesa_environment }}</div></div>
+        <div class="ap-kv"><div class="k">Configured</div><div class="v">{% if mpesa_configured %}<span class="ap-badge b-good">Ready</span>{% else %}<span class="ap-badge b-bad">Incomplete</span>{% endif %}</div></div>
+        <div class="ap-kv"><div class="k">Delivery Fee</div><div class="v">KSh {{ delivery_fee }}</div></div>
+      </div>
+      {% if not mpesa_configured %}
+      <div class="ap-alert warn" style="margin-top:14px;">
+        M-Pesa is not fully configured. Missing settings:
+        <ul style="margin:6px 0 0 18px;">{% for m in mpesa_missing %}<li>{{ m }}</li>{% endfor %}</ul>
+        Configure them in the <code>.env</code> file (see <code>.env.example</code>).
+      </div>
+      {% endif %}
+      <p style="margin-top:14px;"><a class="ap-link" href="/admin/" target="_blank">Open Django admin for advanced settings →</a></p>
+    </div>
+  </div>
+
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>🛡️ Administrator Account</h3></div>
+    <div class="ap-panel-body">
+      <div class="ap-detail-grid">
+        <div class="ap-kv"><div class="k">Signed in as</div><div class="v">{{ request.user.username }}</div></div>
+        <div class="ap-kv"><div class="k">Role</div><div class="v">{{ request.user.get_role_display }}{% if request.user.is_superuser %} + Superuser{% endif %}</div></div>
+        <div class="ap-kv"><div class="k">Last login</div><div class="v">{{ request.user.last_login|date:"d M Y H:i"|default:"—" }}</div></div>
+      </div>
+      <p style="margin-top:14px;color:var(--ap-ink-soft);font-size:.85rem;">
+        To change your password use the
+        <a class="ap-link" href="{% url 'adminpanel:forgot' %}">forgot-password flow</a>
+        or run <code>python manage.py changepassword {{ request.user.username }}</code> in the terminal.
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="ap-panel">
+  <div class="ap-panel-head"><h3>📋 Quick Actions</h3></div>
+  <div class="ap-panel-body" style="display:flex;gap:10px;flex-wrap:wrap;">
+    <a class="ap-btn sm outline" href="{% url 'adminpanel:orders' %}?payment_status=paid&amp;approval_status=pending">Review paid orders</a>
+    <a class="ap-btn sm outline" href="{% url 'adminpanel:drivers' %}?vstatus=pending">Verify drivers</a>
+    <a class="ap-btn sm outline" href="{% url 'adminpanel:farmers' %}?vstatus=pending">Verify farmers</a>
+    <a class="ap-btn sm outline" href="{% url 'adminpanel:payments' %}?status=failed">Inspect failed payments</a>
+    <a class="ap-btn sm outline" href="/" target="_blank">View public site ↗</a>
+  </div>
+</div>
+{% endblock %}

@@ -4,6 +4,7 @@ from django.shortcuts import render
 def index(request):
     return render(request, 'index.html')
 from datetime import timedelta
+from decimal import Decimal
 import random
 
 from django.contrib.auth import get_user_model
@@ -19,6 +20,7 @@ from rest_framework.decorators import action
 from .models import (
     DeliveryUpdate,
     DiseaseReport,
+    DriverEarning,
     DriverProfile,
     ExpertQuestion,
     FarmingTip,
@@ -31,6 +33,7 @@ from .models import (
     Payment,
     PaymentNotification,
     Product,
+    ProductImage,
     TransportAssignment,
     TransportRequest,
     Vehicle,
@@ -46,6 +49,7 @@ from .serializers import (
     MessageSerializer,
     OrderSerializer,
     OrderStatusUpdateSerializer,
+    ProductImageSerializer,
     ProductSerializer,
     RegisterSerializer,
     TransportRequestSerializer,
@@ -209,6 +213,25 @@ class ProductViewSet(viewsets.ModelViewSet):
         return self.get_paginated_response(serializer.data) if page is not None else Response(serializer.data)
 
 
+class ProductImageViewSet(viewsets.ReadOnlyModelViewSet):
+    """GET /api/product-images/?q=&category= — public library of approved product photos."""
+
+    serializer_class = ProductImageSerializer
+    permission_classes = [permissions.AllowAny]
+    pagination_class = None  # the picker filters client-side; return the full active library
+
+    def get_queryset(self):
+        qs = ProductImage.objects.filter(is_active=True)
+        category = (self.request.query_params.get("category") or "").strip()
+        q = (self.request.query_params.get("q") or "").strip()
+        if category:
+            qs = qs.filter(category=category)
+        if q:
+            from django.db.models import Q as _Q
+            qs = qs.filter(_Q(title__icontains=q) | _Q(keywords__icontains=q))
+        return qs
+
+
 # ---------------------------------------------------------------------------
 # Orders
 # ---------------------------------------------------------------------------
@@ -251,7 +274,40 @@ class OrderViewSet(viewsets.ModelViewSet):
         serializer = OrderStatusUpdateSerializer(order, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        if order.status in {Order.Status.IN_TRANSIT, Order.Status.DELIVERED}:
+            PaymentNotification.objects.create(
+                recipient=order.buyer,
+                order=order,
+                notification_type="order_delivery_update",
+                link_view="buyerorders",
+                message=f"Order #ORD-{order.pk} ({order.product.name}) is now {order.get_status_display()}.",
+            )
         return Response(OrderSerializer(order).data)
+
+    @action(detail=True, methods=["post"])
+    def cancel(self, request, pk=None):
+        order = self.get_object()
+        if order.buyer_id != request.user.id:
+            return Response({"detail": "Only the buyer who placed this order can cancel it."},
+                            status=status.HTTP_403_FORBIDDEN)
+        if order.payment_status == Order.PaymentStatus.PAID:
+            return Response({"detail": "Paid orders cannot be cancelled here. Contact administrator."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        if order.status in {Order.Status.CANCELLED, Order.Status.DELIVERED, Order.Status.IN_TRANSIT}:
+            return Response({"detail": f"Order cannot be cancelled in '{order.get_status_display()}' status."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        with transaction.atomic():
+            locked = Order.objects.select_for_update().select_related("product").get(pk=order.pk)
+            locked.status = Order.Status.CANCELLED
+            locked.save(update_fields=["status", "updated_at"])
+            prod = Product.objects.select_for_update().get(pk=locked.product_id)
+            prod.quantity_kg += locked.quantity_kg
+            if prod.quantity_kg >= 10:
+                prod.status = Product.Status.ACTIVE
+            elif prod.quantity_kg > 0:
+                prod.status = Product.Status.LOW_STOCK
+            prod.save(update_fields=["quantity_kg", "status", "updated_at"])
+        return Response(OrderSerializer(locked, context={"request": request}).data)
 
 
 # ---------------------------------------------------------------------------
@@ -271,12 +327,115 @@ class FavoriteFarmViewSet(viewsets.ModelViewSet):
 class MessageViewSet(viewsets.ModelViewSet):
     serializer_class = MessageSerializer
     permission_classes = [permissions.IsAuthenticated]
-    # PATCH is needed by "Mark read" in the inbox.
     http_method_names = ["get", "post", "patch", "head", "options"]
 
     def get_queryset(self):
         user = self.request.user
-        return Message.objects.filter(sender=user) | Message.objects.filter(recipient=user)
+        return (
+            Message.objects.filter(Q(sender=user) | Q(recipient=user))
+            .select_related("sender", "recipient", "product", "job")
+            .order_by("-created_at")
+        )
+
+    def perform_create(self, serializer):
+        msg = serializer.save()
+        sender_name = msg.sender.get_full_name() or msg.sender.username
+        context_note = ""
+        if msg.product_id:
+            context_note = f" regarding {msg.product.name}"
+        elif msg.job_id:
+            context_note = f" regarding job '{msg.job.title}'"
+        elif msg.transport_request_id:
+            context_note = f" regarding delivery #{msg.transport_request_id}"
+        PaymentNotification.objects.create(
+            recipient=msg.recipient,
+            order=msg.order if msg.order_id else None,
+            notification_type="new_message",
+            link_view="messages",
+            message=f"New message from {sender_name}{context_note}: {msg.body[:80]}",
+        )
+
+    def partial_update(self, request, *args, **kwargs):
+        msg = self.get_object()
+        if msg.recipient_id != request.user.id:
+            return Response(
+                {"detail": "Only the recipient can mark a message as read."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        is_read = request.data.get("is_read", True)
+        msg.is_read = bool(is_read)
+        msg.save(update_fields=["is_read"])
+        return Response(self.get_serializer(msg).data)
+
+    @action(detail=False, methods=["get"])
+    def conversations(self, request):
+        user = request.user
+        msgs = list(
+            Message.objects.filter(Q(sender=user) | Q(recipient=user))
+            .select_related("sender", "recipient", "product", "job")
+            .order_by("created_at")
+        )
+        threads = {}
+        for m in msgs:
+            other = m.recipient if m.sender_id == user.id else m.sender
+            ctx_type = "general"
+            ctx_id = 0
+            ctx_label = "Direct Message"
+            if m.job_id:
+                ctx_type, ctx_id = "job", m.job_id
+                ctx_label = f"Job: {m.job.title}"
+            elif m.transport_request_id:
+                ctx_type, ctx_id = "transport", m.transport_request_id
+                ctx_label = f"Delivery #{m.transport_request_id}"
+            elif m.product_id:
+                ctx_type, ctx_id = "product", m.product_id
+                ctx_label = f"Product: {m.product.name}"
+
+            key = f"{other.id}:{ctx_type}:{ctx_id}"
+            if key not in threads:
+                avatar_url = request.build_absolute_uri(other.avatar.url) if other.avatar else None
+                threads[key] = {
+                    "thread_key": key,
+                    "other_user_id": other.id,
+                    "other_user_name": other.get_full_name() or other.username,
+                    "other_user_username": other.username,
+                    "other_user_role": other.role,
+                    "other_user_avatar": avatar_url,
+                    "context_type": ctx_type,
+                    "context_label": ctx_label,
+                    "product": m.product_id,
+                    "job": m.job_id,
+                    "transport_request": m.transport_request_id,
+                    "order": m.order_id,
+                    "unread_count": 0,
+                    "last_message": "",
+                    "last_message_at": None,
+                    "messages": [],
+                }
+            thread = threads[key]
+            if m.recipient_id == user.id and not m.is_read:
+                thread["unread_count"] += 1
+            thread["last_message"] = m.body
+            thread["last_message_at"] = m.created_at.isoformat()
+            thread["messages"].append(self.get_serializer(m).data)
+
+        ordered = sorted(threads.values(), key=lambda t: t["last_message_at"] or "", reverse=True)
+        return Response(ordered)
+
+    @action(detail=False, methods=["post"], url_path="mark-thread-read")
+    def mark_thread_read(self, request):
+        other_id = request.data.get("other_user_id")
+        if not other_id:
+            return Response({"detail": "other_user_id is required."}, status=status.HTTP_400_BAD_REQUEST)
+        qs = Message.objects.filter(sender_id=other_id, recipient=request.user, is_read=False)
+        if request.data.get("product"):
+            qs = qs.filter(product_id=request.data.get("product"))
+        if request.data.get("job"):
+            qs = qs.filter(job_id=request.data.get("job"))
+        if request.data.get("transport_request"):
+            qs = qs.filter(transport_request_id=request.data.get("transport_request"))
+        updated = qs.update(is_read=True)
+        return Response({"marked_read": updated})
 
 
 # ---------------------------------------------------------------------------
@@ -418,6 +577,32 @@ class SalesAnalyticsView(APIView):
 
         paid_total = all_paid_orders.aggregate(total=Sum("total_price"))["total"] or 0
         approved_total = approved_orders.aggregate(total=Sum("total_price"))["total"] or 0
+        completed_orders = approved_orders.filter(status=Order.Status.DELIVERED)
+        pending_orders = Order.objects.filter(
+            product__farmer=request.user,
+            payment_status__in=[Order.PaymentStatus.UNPAID, Order.PaymentStatus.PENDING],
+        ).exclude(status=Order.Status.CANCELLED)
+        pending_total = pending_orders.aggregate(total=Sum("total_price"))["total"] or 0
+
+        best_selling = list(
+            all_paid_orders.values("product_id", name=F("product__name"))
+            .annotate(units_sold=Sum("quantity_kg"), revenue=Sum("total_price"), orders_count=Count("id"))
+            .order_by("-revenue")[:5]
+        )
+        recent_tx = [
+            {
+                "id": o.id,
+                "order_reference": f"ORD-{o.id}",
+                "buyer_name": o.buyer.get_full_name() or o.buyer.username,
+                "product_name": o.product.name,
+                "quantity_kg": o.quantity_kg,
+                "amount": str(o.total_price),
+                "approval_status": o.approval_status,
+                "status": o.status,
+                "paid_at": (o.paid_at or o.created_at).isoformat(),
+            }
+            for o in all_paid_orders.select_related("buyer", "product").order_by("-paid_at", "-created_at")[:10]
+        ]
 
         return Response({
             "monthly_income": [
@@ -429,10 +614,15 @@ class SalesAnalyticsView(APIView):
             "total_income": paid_total,
             "paid_sales_total": paid_total,
             "approved_sales_total": approved_total,
+            "pending_payments_total": pending_total,
+            "pending_payments_count": pending_orders.count(),
             "paid_orders_count": all_paid_orders.count(),
             "approved_orders_count": approved_orders.count(),
+            "completed_orders_count": completed_orders.count(),
             "pending_approval_count": pending_approval_orders.count(),
             "top_crop": top_crop["name"] if top_crop else None,
+            "best_selling_products": best_selling,
+            "recent_transactions": recent_tx,
         })
 
 
@@ -512,8 +702,241 @@ class DashboardSummaryView(APIView):
                 ),
             })
 
+        if user.role == User.Role.FARMER:
+            products = Product.objects.filter(farmer=user).exclude(status=Product.Status.REMOVED)
+            orders = Order.objects.filter(product__farmer=user)
+            paid_orders = orders.filter(payment_status=Order.PaymentStatus.PAID)
+            approved_orders = paid_orders.filter(approval_status=Order.ApprovalStatus.APPROVED)
+            completed_orders = approved_orders.filter(status=Order.Status.DELIVERED)
+            return Response({
+                "role": "farmer",
+                "display_name": user.get_full_name() or user.username,
+                "farm_name": getattr(getattr(user, "farmer_profile", None), "farm_name", ""),
+                "total_products": products.count(),
+                "active_products": products.filter(status=Product.Status.ACTIVE).count(),
+                "out_of_stock_products": products.filter(Q(status=Product.Status.SOLD_OUT) | Q(quantity_kg=0)).count(),
+                "total_orders": orders.count(),
+                "incoming_orders": approved_orders.count(),
+                "pending_orders": orders.filter(
+                    status__in=[Order.Status.PENDING, Order.Status.PENDING_ADMIN_APPROVAL]
+                ).count(),
+                "paid_orders": paid_orders.count(),
+                "approved_orders": approved_orders.count(),
+                "completed_orders": completed_orders.count(),
+                "pending_approval_orders": paid_orders.filter(
+                    approval_status=Order.ApprovalStatus.PENDING
+                ).count(),
+                "delivered_orders": completed_orders.count(),
+                "total_sales": paid_orders.count(),
+                "total_income": paid_orders.aggregate(total=Sum("total_price"))["total"] or 0,
+                "total_revenue": approved_orders.aggregate(total=Sum("total_price"))["total"] or 0,
+                "approved_income": approved_orders.aggregate(total=Sum("total_price"))["total"] or 0,
+                "unread_messages": Message.objects.filter(recipient=user, is_read=False).count(),
+                "unread_notifications": PaymentNotification.objects.filter(
+                    recipient=user, is_read=False
+                ).count(),
+            })
+        if user.role == User.Role.DRIVER:
+            profile = getattr(user, "driver_profile", None)
+            if profile is None:
+                return Response({
+                    "role": "driver",
+                    "has_profile": False,
+                    "display_name": user.get_full_name() or user.username,
+                    "verification_status": "pending",
+                    "active_jobs": 0,
+                    "available_jobs": TransportRequest.objects.filter(
+                        transport_status=TransportRequest.Status.PENDING,
+                        assigned_driver__isnull=True,
+                    ).count(),
+                    "completed_jobs": 0,
+                    "total_earnings": 0,
+                    "average_rating": 0,
+                    "total_reviews": 0,
+                    "vehicles": [],
+                    "active_deliveries": [],
+                    "available_deliveries": [],
+                    "completed_deliveries": [],
+                    "earnings": [],
+                    "reviews": [],
+                })
+
+            active_states = [
+                TransportRequest.Status.ACCEPTED,
+                TransportRequest.Status.DRIVER_ASSIGNED,
+                TransportRequest.Status.PICKUP_CONFIRMED,
+                TransportRequest.Status.PICKED_UP,
+                TransportRequest.Status.IN_TRANSIT,
+            ]
+            taken_ids = TransportAssignment.objects.filter(
+                driver=profile,
+                assignment_status__in=[
+                    TransportAssignment.AssignmentStatus.ACCEPTED,
+                    TransportAssignment.AssignmentStatus.REQUESTED,
+                ],
+            ).values_list("transport_request_id", flat=True)
+            open_jobs = TransportRequest.objects.filter(
+                transport_status=TransportRequest.Status.PENDING,
+                assigned_driver__isnull=True,
+            ).exclude(id__in=taken_ids).select_related("product", "farmer", "buyer")
+            active = TransportRequest.objects.filter(
+                assigned_driver=profile, transport_status__in=active_states
+            ).select_related("product", "buyer", "farmer")
+            completed = TransportRequest.objects.filter(
+                assigned_driver=profile,
+                transport_status__in=[
+                    TransportRequest.Status.DELIVERED,
+                    TransportRequest.Status.COMPLETED,
+                ],
+            ).select_related("product", "buyer", "farmer")
+
+            def delivery_row(t):
+                contact_user = t.buyer or t.requester or t.farmer
+                return {
+                    "id": t.id,
+                    "product": t.product.name if t.product else (t.cargo_description or "Agricultural Produce"),
+                    "quantity_kg": t.quantity_kg,
+                    "pickup_location": t.pickup_location,
+                    "pickup_town": t.pickup_town,
+                    "destination": t.destination,
+                    "destination_town": t.destination_town,
+                    "transport_status": t.transport_status,
+                    "status": t.get_transport_status_display(),
+                    "fee": str(t.proposed_transport_fee),
+                    "pickup_date": t.preferred_pickup_date.isoformat() if t.preferred_pickup_date else "",
+                    "special_instructions": t.special_instructions,
+                    "contact": (contact_user.get_full_name() or contact_user.username) if contact_user else "—",
+                    "contact_phone": contact_user.phone if contact_user else "",
+                    "contact_user_id": contact_user.id if contact_user else None,
+                }
+
+            def job_row(t):
+                req_user = t.requester or t.farmer or t.buyer
+                return {
+                    "id": t.id,
+                    "product": t.product.name if t.product else (t.cargo_description or "Agricultural Produce"),
+                    "quantity_kg": t.quantity_kg,
+                    "estimated_weight_kg": t.estimated_weight_kg,
+                    "pickup_location": t.pickup_location,
+                    "pickup_town": t.pickup_town,
+                    "destination": t.destination,
+                    "destination_town": t.destination_town,
+                    "fee": str(t.proposed_transport_fee),
+                    "pickup_date": t.preferred_pickup_date.isoformat() if t.preferred_pickup_date else "",
+                    "farmer_name": (req_user.get_full_name() or req_user.username) if req_user else "—",
+                    "requester_phone": req_user.phone if req_user else "",
+                    "is_direct_request": t.preferred_driver_id == profile.id,
+                }
+
+            cancelled_count = TransportRequest.objects.filter(
+                Q(assigned_driver=profile) | Q(preferred_driver=profile),
+                transport_status__in=[TransportRequest.Status.CANCELLED, TransportRequest.Status.REJECTED],
+            ).count()
+            accepted_count = TransportAssignment.objects.filter(
+                driver=profile,
+                assignment_status=TransportAssignment.AssignmentStatus.ACCEPTED,
+            ).count()
+
+            return Response({
+                "role": "driver",
+                "has_profile": True,
+                "display_name": user.get_full_name() or user.username,
+                "verification_status": profile.verification_status,
+                "is_available": profile.is_available,
+                "county": profile.county,
+                "town": profile.town,
+                "areas_served": profile.areas_served,
+                "license_class": profile.driving_license_class,
+                "experience_years": profile.experience_years,
+                "total_requests": open_jobs.count() + active.count() + completed.count(),
+                "pending_requests": open_jobs.count(),
+                "accepted_requests": accepted_count,
+                "active_jobs": active.count(),
+                "available_jobs": open_jobs.count(),
+                "completed_jobs": completed.count(),
+                "cancelled_deliveries": cancelled_count,
+                "total_earnings": str(profile.total_earnings),
+                "average_rating": str(profile.average_rating),
+                "total_reviews": profile.reviews.count(),
+                "unread_messages": Message.objects.filter(recipient=user, is_read=False).count(),
+                "unread_notifications": PaymentNotification.objects.filter(recipient=user, is_read=False).count(),
+                "vehicles": [
+                    {
+                        "id": v.id,
+                        "registration_number": v.registration_number,
+                        "make_model": v.make_model,
+                        "year": v.year,
+                        "name": f"{v.make_model} ({v.registration_number})",
+                        "vehicle_type": v.vehicle_type,
+                        "type": v.get_vehicle_type_display(),
+                        "capacity_kg": v.max_capacity_kg,
+                        "availability_status": v.availability_status,
+                        "availability": v.get_availability_status_display(),
+                        "insurance": v.insurance_status,
+                        "inspected": v.inspection_status,
+                        "photo_url": request.build_absolute_uri(v.photo.url) if v.photo else None,
+                    }
+                    for v in profile.vehicles.all()
+                ],
+                "active_deliveries": [delivery_row(t) for t in active],
+                "available_deliveries": [job_row(t) for t in open_jobs[:20]],
+                "completed_deliveries": [delivery_row(t) for t in completed[:20]],
+                "earnings": [
+                    {
+                        "id": e.id,
+                        "amount": str(e.amount),
+                        "status": e.get_payment_status_display(),
+                        "reference": e.payment_reference,
+                        "created_at": e.created_at.strftime("%d %b %Y"),
+                    }
+                    for e in profile.earnings.all()[:20]
+                ],
+                "reviews": [
+                    {
+                        "id": r.id,
+                        "rating": r.rating,
+                        "text": r.review_text,
+                        "reviewer": r.reviewer.get_full_name() or r.reviewer.username,
+                        "created_at": r.created_at.strftime("%d %b %Y"),
+                    }
+                    for r in profile.reviews.all()[:20]
+                ],
+            })
+
+        buyer_orders = Order.objects.filter(buyer=user).select_related("product", "product__farmer")
+        return Response({
+            "role": "buyer",
+            "my_orders": buyer_orders.count(),
+            "pending_orders": buyer_orders.filter(
+                status__in=[Order.Status.PENDING, Order.Status.PENDING_ADMIN_APPROVAL]
+            ).count(),
+            "paid_orders": buyer_orders.filter(payment_status=Order.PaymentStatus.PAID).count(),
+            "approved_orders": buyer_orders.filter(approval_status=Order.ApprovalStatus.APPROVED).count(),
+            "completed_orders": buyer_orders.filter(status=Order.Status.DELIVERED).count(),
+            "cancelled_orders": buyer_orders.filter(
+                status__in=[Order.Status.CANCELLED, Order.Status.REJECTED]
+            ).count(),
+            "favorite_farmers": FavoriteFarm.objects.filter(buyer=user).count(),
+            "unread_messages": Message.objects.filter(recipient=user, is_read=False).count(),
+            "unread_notifications": PaymentNotification.objects.filter(recipient=user, is_read=False).count(),
+            "recent_purchases": [
+                {
+                    "id": o.id,
+                    "order_reference": f"ORD-{o.id}",
+                    "product_name": o.product.name,
+                    "quantity_kg": o.quantity_kg,
+                    "grand_total": str(o.grand_total),
+                    "payment_status": o.payment_status,
+                    "approval_status": o.approval_status,
+                    "status": o.status,
+                    "created_at": o.created_at.isoformat(),
+                }
+                for o in buyer_orders.order_by("-created_at")[:5]
+            ],
+        })
+
     def patch(self, request):
-        ""Allow administrators to activate/deactivate accounts without changing credentials."""
+        """Allow administrators to activate/deactivate accounts without changing credentials."""
         user_id = request.data.get("user_id")
         is_active = request.data.get("is_active")
         if user_id is None or not isinstance(is_active, bool):
@@ -534,7 +957,7 @@ class DashboardSummaryView(APIView):
         return Response({"id": target.pk, "is_active": target.is_active})
 
 class AdminReportsView(APIView):
-    ""Real order/payment summaries for the administrator overview charts."""
+    """Real order/payment summaries for the administrator overview charts."""
     permission_classes = [IsAdmin]
 
     def get(self, request):
@@ -584,7 +1007,7 @@ class AdminReportsView(APIView):
         })
 
 class AdminDriverViewSet(viewsets.ReadOnlyModelViewSet):
-    ""Administrator driver directory and document-verification actions."""
+    """Administrator driver directory and document-verification actions."""
     queryset = DriverProfile.objects.select_related("user").prefetch_related("vehicles").order_by("-created_at")
     permission_classes = [IsAdmin]
 
@@ -635,7 +1058,7 @@ class AdminDriverViewSet(viewsets.ReadOnlyModelViewSet):
         return Response({"id": driver.id, "verification_status": driver.verification_status})
 
 class AdminFarmerViewSet(viewsets.ReadOnlyModelViewSet):
-    ""Administrator farmer verification queue."""
+    """Administrator farmer verification queue."""
     queryset = User.objects.filter(role=User.Role.FARMER).select_related("farmer_profile").order_by("-date_joined")
     serializer_class = UserSerializer
     permission_classes = [IsAdmin]
@@ -676,48 +1099,6 @@ class AdminUserViewSet(viewsets.ModelViewSet):
         user = self.get_object()
         if user.role not in {User.Role.FARMER, User.Role.DRIVER}:
             return Response({"detail": "Only farmer and driver accounts require verification."}, status=status.HTTP_400_BAD_REQUEST)
-        user.is_verified = not user.is_verified
-        user.verification_status = "approved" if user.is_verified else "rejected"
-        user.verified_by = request.user
-        user.verified_at = timezone.now() if user.is_verified else None
-        user.save(update_fields=["is_verified", "verification_status", "verified_by", "verified_at"])
-        return Response(self.get_serializer(user).data)
-
-    @action(detail=True, methods=["get"])
-    def profile(self, request, pk=None):
-        user = self.get_object()
-        payload = self.get_serializer(user).data
-        if user.role == User.Role.FARMER and hasattr(user, "farmer_profile"):
-            profile = user.farmer_profile
-            payload["profile"] = {
-                "farm_name": profile.farm_name,
-                "bio": profile.bio,
-                "county": profile.county,
-                "farm_location": profile.farm_location,
-                "national_id_document": profile.national_id_document.url if profile.national_id_document else None,
-                "farm_photo": profile.farm_photo.url if profile.farm_photo else None,
-            }
-        elif user.role == User.Role.DRIVER and hasattr(user, "driver_profile"):
-            profile = user.driver_profile
-            payload["profile"] = {
-                "county": profile.county, "town": profile.town,
-                "license_class": profile.driving_license_class,
-                "license_expiry": profile.driving_license_expiry,
-                "national_id_document": profile.national_id_document.url if profile.national_id_document else None,
-                "driving_license_photo": profile.driving_license_photo.url if profile.driving_license_photo else None,
-                "vehicle_logbook": profile.vehicle_logbook.url if profile.vehicle_logbook else None,
-                "insurance_document": profile.insurance_document.url if profile.insurance_document else None,
-            }
-        elif user.role == User.Role.BUYER and hasattr(user, "buyer_profile"):
-            profile = user.buyer_profile
-            payload["profile"] = {"county": profile.county, "category": profile.buyer_category}
-        return Response(payload)
-
-    @action(detail=True, methods=["patch"])
-    def verify(self, request, pk=None):
-        user = self.get_object()
-        if user.role not in {User.Role.FARMER, User.Role.DRIVER}:
-            return Response({"detail": "Only farmer and driver accounts require verification."}, status=status.HTTP_400_BAD_REQUEST)
         decision = request.data.get("decision")
         if decision not in {"approved", "rejected"}:
             return Response({"detail": "Decision must be approved or rejected."}, status=status.HTTP_400_BAD_REQUEST)
@@ -819,27 +1200,37 @@ class AdminUserViewSet(viewsets.ModelViewSet):
             payload["profile"] = {"county": profile.county, "category": profile.buyer_category}
         return Response(payload)
 
-class AdminProductViewSet(viewsets.ModelViewSet):
+
         if user.role == User.Role.FARMER:
-            products = Product.objects.filter(farmer=user)
+            products = Product.objects.filter(farmer=user).exclude(status=Product.Status.REMOVED)
             orders = Order.objects.filter(product__farmer=user)
             paid_orders = orders.filter(payment_status=Order.PaymentStatus.PAID)
             approved_orders = paid_orders.filter(approval_status=Order.ApprovalStatus.APPROVED)
+            completed_orders = approved_orders.filter(status=Order.Status.DELIVERED)
             return Response({
                 "role": "farmer",
                 "display_name": user.get_full_name() or user.username,
                 "farm_name": getattr(getattr(user, "farmer_profile", None), "farm_name", ""),
+                "total_products": products.count(),
                 "active_products": products.filter(status=Product.Status.ACTIVE).count(),
+                "out_of_stock_products": products.filter(Q(status=Product.Status.SOLD_OUT) | Q(quantity_kg=0)).count(),
+                "total_orders": orders.count(),
                 "incoming_orders": approved_orders.count(),
-                "pending_orders": approved_orders.filter(status=Order.Status.APPROVED).count(),
+                "pending_orders": orders.filter(
+                    status__in=[Order.Status.PENDING, Order.Status.PENDING_ADMIN_APPROVAL]
+                ).count(),
                 "paid_orders": paid_orders.count(),
                 "approved_orders": approved_orders.count(),
+                "completed_orders": completed_orders.count(),
                 "pending_approval_orders": paid_orders.filter(
                     approval_status=Order.ApprovalStatus.PENDING
                 ).count(),
-                "delivered_orders": approved_orders.filter(status=Order.Status.DELIVERED).count(),
+                "delivered_orders": completed_orders.count(),
+                "total_sales": paid_orders.count(),
                 "total_income": paid_orders.aggregate(total=Sum("total_price"))["total"] or 0,
+                "total_revenue": approved_orders.aggregate(total=Sum("total_price"))["total"] or 0,
                 "approved_income": approved_orders.aggregate(total=Sum("total_price"))["total"] or 0,
+                "unread_messages": Message.objects.filter(recipient=user, is_read=False).count(),
                 "unread_notifications": PaymentNotification.objects.filter(
                     recipient=user, is_read=False
                 ).count(),
@@ -902,22 +1293,30 @@ class AdminProductViewSet(viewsets.ModelViewSet):
             ).select_related("product", "buyer", "farmer")
 
             def delivery_row(t):
+                contact_user = t.buyer or t.requester or t.farmer
                 return {
                     "id": t.id,
-                    "product": t.product.name if t.product else "—",
+                    "product": t.product.name if t.product else (t.cargo_description or "Agricultural Produce"),
                     "quantity_kg": t.quantity_kg,
+                    "pickup_location": t.pickup_location,
                     "pickup_town": t.pickup_town,
+                    "destination": t.destination,
                     "destination_town": t.destination_town,
+                    "transport_status": t.transport_status,
                     "status": t.get_transport_status_display(),
                     "fee": str(t.proposed_transport_fee),
                     "pickup_date": t.preferred_pickup_date.isoformat() if t.preferred_pickup_date else "",
-                    "contact": (t.farmer.get_full_name() or t.farmer.username) if t.farmer else "—",
+                    "special_instructions": t.special_instructions,
+                    "contact": (contact_user.get_full_name() or contact_user.username) if contact_user else "—",
+                    "contact_phone": contact_user.phone if contact_user else "",
+                    "contact_user_id": contact_user.id if contact_user else None,
                 }
 
             def job_row(t):
+                req_user = t.requester or t.farmer or t.buyer
                 return {
                     "id": t.id,
-                    "product": t.product.name if t.product else "—",
+                    "product": t.product.name if t.product else (t.cargo_description or "Agricultural Produce"),
                     "quantity_kg": t.quantity_kg,
                     "estimated_weight_kg": t.estimated_weight_kg,
                     "pickup_location": t.pickup_location,
@@ -926,34 +1325,58 @@ class AdminProductViewSet(viewsets.ModelViewSet):
                     "destination_town": t.destination_town,
                     "fee": str(t.proposed_transport_fee),
                     "pickup_date": t.preferred_pickup_date.isoformat() if t.preferred_pickup_date else "",
-                    "farmer_name": (t.farmer.get_full_name() or t.farmer.username) if t.farmer else "—",
+                    "farmer_name": (req_user.get_full_name() or req_user.username) if req_user else "—",
+                    "requester_phone": req_user.phone if req_user else "",
+                    "is_direct_request": t.preferred_driver_id == profile.id,
                 }
+
+            cancelled_count = TransportRequest.objects.filter(
+                Q(assigned_driver=profile) | Q(preferred_driver=profile),
+                transport_status__in=[TransportRequest.Status.CANCELLED, TransportRequest.Status.REJECTED],
+            ).count()
+            accepted_count = TransportAssignment.objects.filter(
+                driver=profile,
+                assignment_status=TransportAssignment.AssignmentStatus.ACCEPTED,
+            ).count()
 
             return Response({
                 "role": "driver",
                 "has_profile": True,
                 "display_name": user.get_full_name() or user.username,
                 "verification_status": profile.verification_status,
+                "is_available": profile.is_available,
                 "county": profile.county,
                 "town": profile.town,
                 "areas_served": profile.areas_served,
                 "license_class": profile.driving_license_class,
                 "experience_years": profile.experience_years,
+                "total_requests": open_jobs.count() + active.count() + completed.count(),
+                "pending_requests": open_jobs.count(),
+                "accepted_requests": accepted_count,
                 "active_jobs": active.count(),
                 "available_jobs": open_jobs.count(),
                 "completed_jobs": completed.count(),
+                "cancelled_deliveries": cancelled_count,
                 "total_earnings": str(profile.total_earnings),
                 "average_rating": str(profile.average_rating),
                 "total_reviews": profile.reviews.count(),
+                "unread_messages": Message.objects.filter(recipient=user, is_read=False).count(),
+                "unread_notifications": PaymentNotification.objects.filter(recipient=user, is_read=False).count(),
                 "vehicles": [
                     {
                         "id": v.id,
+                        "registration_number": v.registration_number,
+                        "make_model": v.make_model,
+                        "year": v.year,
                         "name": f"{v.make_model} ({v.registration_number})",
+                        "vehicle_type": v.vehicle_type,
                         "type": v.get_vehicle_type_display(),
                         "capacity_kg": v.max_capacity_kg,
+                        "availability_status": v.availability_status,
                         "availability": v.get_availability_status_display(),
                         "insurance": v.insurance_status,
                         "inspected": v.inspection_status,
+                        "photo_url": request.build_absolute_uri(v.photo.url) if v.photo else None,
                     }
                     for v in profile.vehicles.all()
                 ],
@@ -982,12 +1405,36 @@ class AdminProductViewSet(viewsets.ModelViewSet):
                 ],
             })
 
+        buyer_orders = Order.objects.filter(buyer=user).select_related("product", "product__farmer")
         return Response({
             "role": "buyer",
-            "my_orders": Order.objects.filter(buyer=user).count(),
+            "my_orders": buyer_orders.count(),
+            "pending_orders": buyer_orders.filter(
+                status__in=[Order.Status.PENDING, Order.Status.PENDING_ADMIN_APPROVAL]
+            ).count(),
+            "paid_orders": buyer_orders.filter(payment_status=Order.PaymentStatus.PAID).count(),
+            "approved_orders": buyer_orders.filter(approval_status=Order.ApprovalStatus.APPROVED).count(),
+            "completed_orders": buyer_orders.filter(status=Order.Status.DELIVERED).count(),
+            "cancelled_orders": buyer_orders.filter(
+                status__in=[Order.Status.CANCELLED, Order.Status.REJECTED]
+            ).count(),
             "favorite_farmers": FavoriteFarm.objects.filter(buyer=user).count(),
             "unread_messages": Message.objects.filter(recipient=user, is_read=False).count(),
             "unread_notifications": PaymentNotification.objects.filter(recipient=user, is_read=False).count(),
+            "recent_purchases": [
+                {
+                    "id": o.id,
+                    "order_reference": f"ORD-{o.id}",
+                    "product_name": o.product.name,
+                    "quantity_kg": o.quantity_kg,
+                    "grand_total": str(o.grand_total),
+                    "payment_status": o.payment_status,
+                    "approval_status": o.approval_status,
+                    "status": o.status,
+                    "created_at": o.created_at.isoformat(),
+                }
+                for o in buyer_orders.order_by("-created_at")[:5]
+            ],
         })
 
 # ---------------------------------------------------------------------------
@@ -1111,6 +1558,7 @@ class AdminFarmingTipViewSet(viewsets.ModelViewSet):
 # ---------------------------------------------------------------------------
 class AdminDiseaseReportViewSet(viewsets.ReadOnlyModelViewSet):
     """GET /api/admin/disease-reports/ — every AI diagnosis across the platform."""
+
     queryset = DiseaseReport.objects.select_related("farmer").order_by("-created_at")
     serializer_class = DiseaseReportSerializer
     permission_classes = [IsAdmin]
@@ -1148,8 +1596,8 @@ class AdminExpertQuestionViewSet(viewsets.ModelViewSet):
 # Transport jobs — driver accepts / declines an open request
 # ---------------------------------------------------------------------------
 class TransportRequestViewSet(viewsets.GenericViewSet):
-    """POST /api/transport/{id}/accept/ — assign the job to the calling driver
-    POST /api/transport/{id}/decline/ — record the driver passing on it
+    """
+    Handles drivers accepting or declining transport requests.
     """
     queryset = TransportRequest.objects.all()
     permission_classes = [permissions.IsAuthenticated]
@@ -1238,6 +1686,108 @@ class TransportRequestViewSet(viewsets.GenericViewSet):
             },
         )
         return Response({"detail": "Job declined."})
+
+    @action(detail=True, methods=["patch", "post"], url_path="status")
+    def update_status(self, request, pk=None):
+        profile = self._driver_profile(request)
+        if profile is None:
+            return Response({"detail": "Only registered drivers can update delivery status."},
+                            status=status.HTTP_403_FORBIDDEN)
+        job = self.get_object()
+        if job.assigned_driver_id != profile.id:
+            return Response({"detail": "You are not assigned to this delivery."},
+                            status=status.HTTP_403_FORBIDDEN)
+
+        new_status = (request.data.get("status") or "").strip()
+        allowed_transitions = {
+            TransportRequest.Status.ACCEPTED: {
+                TransportRequest.Status.PICKUP_CONFIRMED,
+                TransportRequest.Status.PICKED_UP,
+                TransportRequest.Status.IN_TRANSIT,
+            },
+            TransportRequest.Status.DRIVER_ASSIGNED: {
+                TransportRequest.Status.PICKUP_CONFIRMED,
+                TransportRequest.Status.PICKED_UP,
+                TransportRequest.Status.IN_TRANSIT,
+            },
+            TransportRequest.Status.PICKUP_CONFIRMED: {
+                TransportRequest.Status.PICKED_UP,
+                TransportRequest.Status.IN_TRANSIT,
+            },
+            TransportRequest.Status.PICKED_UP: {
+                TransportRequest.Status.IN_TRANSIT,
+                TransportRequest.Status.DELIVERED,
+            },
+            TransportRequest.Status.IN_TRANSIT: {
+                TransportRequest.Status.DELIVERED,
+                TransportRequest.Status.COMPLETED,
+            },
+            TransportRequest.Status.DELIVERED: {
+                TransportRequest.Status.COMPLETED,
+            },
+        }
+        if new_status not in allowed_transitions.get(job.transport_status, set()):
+            return Response(
+                {"detail": f"Cannot transition delivery from '{job.get_transport_status_display()}' to '{new_status}'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        location = (request.data.get("location") or "").strip()
+        notes = (request.data.get("notes") or "").strip()
+
+        with transaction.atomic():
+            job = TransportRequest.objects.select_for_update().select_related("order", "buyer", "farmer", "requester").get(pk=job.pk)
+            job.transport_status = new_status
+            job.save(update_fields=["transport_status", "updated_at"])
+
+            update_type_map = {
+                TransportRequest.Status.PICKUP_CONFIRMED: DeliveryUpdate.UpdateType.ARRIVED_AT_PICKUP,
+                TransportRequest.Status.PICKED_UP: DeliveryUpdate.UpdateType.PRODUCE_PICKED_UP,
+                TransportRequest.Status.IN_TRANSIT: DeliveryUpdate.UpdateType.IN_TRANSIT,
+                TransportRequest.Status.DELIVERED: DeliveryUpdate.UpdateType.DELIVERED,
+                TransportRequest.Status.COMPLETED: DeliveryUpdate.UpdateType.COMPLETED,
+            }
+            DeliveryUpdate.objects.create(
+                transport_request=job,
+                update_type=update_type_map.get(new_status, DeliveryUpdate.UpdateType.IN_TRANSIT),
+                notes=notes or f"Status updated to {job.get_transport_status_display()} by {user_display(request.user)}.",
+            )
+
+            if job.order_id:
+                if new_status in {TransportRequest.Status.IN_TRANSIT, TransportRequest.Status.PICKED_UP}:
+                    Order.objects.filter(pk=job.order_id, approval_status=Order.ApprovalStatus.APPROVED).update(
+                        status=Order.Status.IN_TRANSIT, updated_at=timezone.now()
+                    )
+                elif new_status in {TransportRequest.Status.DELIVERED, TransportRequest.Status.COMPLETED}:
+                    Order.objects.filter(pk=job.order_id, approval_status=Order.ApprovalStatus.APPROVED).update(
+                        status=Order.Status.DELIVERED, updated_at=timezone.now()
+                    )
+
+            if new_status in {TransportRequest.Status.DELIVERED, TransportRequest.Status.COMPLETED}:
+                earning, created = DriverEarning.objects.get_or_create(
+                    transport_request=job,
+                    defaults={
+                        "driver": profile,
+                        "amount": job.proposed_transport_fee,
+                        "payment_status": DriverEarning.PaymentStatus.PENDING,
+                    },
+                )
+                if created:
+                    profile.total_jobs_completed += 1
+                    profile.total_earnings = (profile.total_earnings or Decimal("0")) + Decimal(job.proposed_transport_fee)
+                    profile.save(update_fields=["total_jobs_completed", "total_earnings", "updated_at"])
+
+            recipients = {u for u in (job.buyer, job.farmer, job.requester) if u is not None and u.id != request.user.id}
+            for rec in recipients:
+                PaymentNotification.objects.create(
+                    recipient=rec,
+                    order=job.order,
+                    notification_type="delivery_update",
+                    link_view="finddriver" if rec.role == User.Role.BUYER else "delivery",
+                    message=f"Delivery #{job.pk} ({job.pickup_town} → {job.destination_town}) is now {job.get_transport_status_display()}.",
+                )
+
+        return Response({"detail": f"Delivery marked {job.get_transport_status_display()}.", "job": TransportRequestSerializer(job).data})
 
 
 def user_display(user):

@@ -1,0 +1,103 @@
+{% extends "admin_panel/base.html" %}
+{% load static %}
+{% block title %}Analytics — Smart Agric Admin{% endblock %}
+{% block page_title %}Analytics &amp; Reports{% endblock %}
+{% block content %}
+
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>📈 Platform Analytics</h3>
+    <form class="ap-toolbar" method="get">
+      <select name="days" onchange="this.form.submit()">
+        <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option>
+        <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 days</option>
+        <option value="180" {% if days == 180 %}selected{% endif %}>Last 180 days</option>
+        <option value="365" {% if days == 365 %}selected{% endif %}>Last 365 days</option>
+      </select>
+    </form>
+  </div>
+</div>
+
+<div class="ap-grid-2">
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>👥 User Registrations</h3></div>
+    <div class="ap-panel-body"><div class="ap-chart-box"><canvas id="regChart"></canvas></div></div>
+  </div>
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>💰 Monthly Revenue (successful M-Pesa only)</h3></div>
+    <div class="ap-panel-body"><div class="ap-chart-box"><canvas id="revChart"></canvas></div></div>
+  </div>
+</div>
+
+<div class="ap-grid-2">
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>📦 Orders by Status</h3></div>
+    <div class="ap-panel-body"><div class="ap-chart-box"><canvas id="orderChart"></canvas></div></div>
+  </div>
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>🌾 Products by Category</h3></div>
+    <div class="ap-panel-body"><div class="ap-chart-box"><canvas id="catChart"></canvas></div></div>
+  </div>
+</div>
+
+<div class="ap-grid-2">
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>🏆 Top Products by Revenue</h3></div>
+    <div class="ap-panel-body flush">
+      <table class="ap-table">
+        <thead><tr><th>Product</th><th>Category</th><th>Units Sold</th><th>Orders</th><th>Revenue</th></tr></thead>
+        <tbody>
+        {% for p in top_products %}
+          <tr><td>{{ p.product__name }}</td><td>{{ p.product__category|default:"—" }}</td>
+              <td>{{ p.units }}kg</td><td>{{ p.orders }}</td><td>KSh {{ p.revenue|floatformat:0 }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="ap-empty">No sales data yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>🧑‍🌾 Top Sellers</h3></div>
+    <div class="ap-panel-body flush">
+      <table class="ap-table">
+        <thead><tr><th>Seller</th><th>Paid Orders</th><th>Revenue</th></tr></thead>
+        <tbody>
+        {% for s in seller_perf %}
+          <tr><td>{{ s.product__farmer__username }}</td><td>{{ s.orders }}</td><td>KSh {{ s.revenue|floatformat:0 }}</td></tr>
+        {% empty %}<tr><td colspan="3" class="ap-empty">No paid orders yet.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+<script>
+const GREEN = '#1b6d3b', GOLD = '#d4a017', BLUE = '#2471a3', RED = '#c0392b', PURPLE = '#7e57c2';
+
+new Chart(document.getElementById('regChart'), {
+  type: 'line',
+  data: { labels: {{ reg_labels|safe }}, datasets: [{ label: 'New users', data: {{ reg_data|safe }}, borderColor: GREEN, backgroundColor: 'rgba(27,109,59,.12)', fill: true, tension: .35 }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+new Chart(document.getElementById('revChart'), {
+  type: 'bar',
+  data: { labels: {{ rev_labels|safe }}, datasets: [{ label: 'Revenue (KSh)', data: {{ rev_data|safe }}, backgroundColor: GOLD, borderRadius: 6 }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+new Chart(document.getElementById('orderChart'), {
+  type: 'doughnut',
+  data: { labels: [{% for s in order_status %}'{{ s.status|capfirst }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+          datasets: [{ data: [{% for s in order_status %}{{ s.total }}{% if not forloop.last %},{% endif %}{% endfor %}],
+                       backgroundColor: [GREEN, GOLD, BLUE, RED, PURPLE, '#80cbc4', '#ffb74d', '#a1887f'] }] },
+  options: { responsive: true, maintainAspectRatio: false }
+});
+new Chart(document.getElementById('catChart'), {
+  type: 'bar',
+  data: { labels: [{% for c in category_counts %}'{{ c.category }}'{% if not forloop.last %},{% endif %}{% endfor %}],
+          datasets: [{ label: 'Products', data: [{% for c in category_counts %}{{ c.total }}{% if not forloop.last %},{% endif %}{% endfor %}], backgroundColor: GREEN, borderRadius: 6 }] },
+  options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+</script>
+{% endblock %}

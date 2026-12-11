@@ -1,0 +1,83 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Password — Smart Agric Admin</title>
+  <link rel="stylesheet" href="{% static 'admin-panel.css' %}">
+</head>
+<body>
+<div class="ap-login-wrap">
+  <div class="ap-login-card">
+    <div class="ap-login-head">
+      <div class="logo">Smart<b>Agric</b></div>
+      <p>Password Recovery</p>
+    </div>
+    <div class="ap-login-body">
+      <h2>Reset your password</h2>
+      <p class="sub">We'll email you a 6-digit verification code.</p>
+      <div id="fpMsg"></div>
+
+      <div id="fpStep1">
+        <div class="ap-field">
+          <label for="fpEmail">Account Email</label>
+          <input type="email" id="fpEmail" placeholder="you@example.com">
+        </div>
+        <button class="ap-btn" onclick="requestCode()">Send Reset Code</button>
+      </div>
+
+      <div id="fpStep2" style="display:none;">
+        <div class="ap-field">
+          <label for="fpCode">Verification Code</label>
+          <input type="text" id="fpCode" maxlength="6" placeholder="e.g. 482913">
+        </div>
+        <div class="ap-field">
+          <label for="fpPass">New Password</label>
+          <input type="password" id="fpPass" minlength="8" placeholder="At least 8 characters">
+        </div>
+        <button class="ap-btn" onclick="confirmReset()">Reset Password</button>
+      </div>
+
+      <div class="ap-login-foot"><a href="{% url 'adminpanel:login' %}" style="color:var(--ap-ink-soft);">← Back to sign in</a></div>
+    </div>
+  </div>
+</div>
+<script>
+function showMsg(text, ok) {
+  document.getElementById('fpMsg').innerHTML =
+    `<div class="ap-alert ${ok ? 'ok' : 'err'}">${text}</div>`;
+}
+async function requestCode() {
+  const email = document.getElementById('fpEmail').value.trim();
+  if (!email) return showMsg('Enter your account email.', false);
+  try {
+    const r = await fetch('/api/auth/password-reset/', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email})
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || 'Could not send the code.');
+    document.getElementById('fpStep1').style.display = 'none';
+    document.getElementById('fpStep2').style.display = 'block';
+    showMsg('Code sent — check your email (in dev it is printed to the server console).', true);
+  } catch (e) { showMsg(e.message, false); }
+}
+async function confirmReset() {
+  const email = document.getElementById('fpEmail').value.trim();
+  const code = document.getElementById('fpCode').value.trim();
+  const password = document.getElementById('fpPass').value;
+  try {
+    const r = await fetch('/api/auth/password-reset-confirm/', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({email, code, new_password: password})
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.detail || 'Reset failed.');
+    showMsg('Password updated — you can now sign in.', true);
+    setTimeout(() => location.href = '{% url "adminpanel:login" %}', 1500);
+  } catch (e) { showMsg(e.message, false); }
+}
+</script>
+</body>
+</html>

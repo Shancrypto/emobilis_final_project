@@ -13,6 +13,7 @@ from .models import (
     Message,
     Order,
     Product,
+    ProductImage,
     TransportRequest,
     WeatherAlert,
 )
@@ -108,19 +109,73 @@ class BuyerProfileSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     farmer_name = serializers.CharField(source="farmer.username", read_only=True)
     farmer_verified = serializers.BooleanField(source="farmer.is_verified", read_only=True)
+    library_image = serializers.PrimaryKeyRelatedField(
+        queryset=ProductImage.objects.filter(is_active=True),
+        write_only=True, required=False,
+        help_text="ID of a ProductImage library entry to copy onto this product.",
+    )
 
     class Meta:
         model = Product
         fields = [
             "id", "farmer", "farmer_name", "farmer_verified", "name", "category", "description",
-            "price_per_kg", "quantity_kg", "location", "image", "status", "is_approved",
+            "price_per_kg", "quantity_kg", "location", "image", "library_image", "status", "is_approved",
             "created_at", "updated_at",
         ]
         read_only_fields = ["farmer", "is_approved", "created_at", "updated_at"]
 
     def create(self, validated_data):
-        validated_data["farmer"] = self.context["request"].user
-        return super().create(validated_data)
+        library_image = validated_data.pop("library_image", None)
+        product = Product(**validated_data)
+        product.farmer = self.context["request"].user
+        if library_image and not product.image:
+            # Copy the library file so the product owns its image permanently —
+            # deleting a library entry later can never break this listing.
+            from django.core.files import File
+            library_image.image.open("rb")
+            try:
+                product.image.save(
+                    f"lib_{library_image.pk}_{library_image.image.name.split('/')[-1]}",
+                    File(library_image.image),
+                    save=False,
+                )
+            finally:
+                library_image.image.close()
+        product.save()
+        return product
+
+    def update(self, instance, validated_data):
+        library_image = validated_data.pop("library_image", None)
+        if library_image and not validated_data.get("image"):
+            from django.core.files import File
+            library_image.image.open("rb")
+            try:
+                instance.image.save(
+                    f"lib_{library_image.pk}_{library_image.image.name.split('/')[-1]}",
+                    File(library_image.image),
+                    save=False,
+                )
+            finally:
+                library_image.image.close()
+        return super().update(instance, validated_data)
+
+
+class ProductImageSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ProductImage
+        fields = [
+            "id", "title", "category", "keywords", "image_url",
+            "source", "license_note", "attribution", "created_at",
+        ]
+        read_only_fields = fields
+
+    def get_image_url(self, obj):
+        try:
+            return obj.image.url
+        except (ValueError, AttributeError):
+            return ""
 
 
 class OrderSerializer(serializers.ModelSerializer):
@@ -264,16 +319,42 @@ class FavoriteFarmSerializer(serializers.ModelSerializer):
 
 
 class MessageSerializer(serializers.ModelSerializer):
-    sender_name = serializers.CharField(source="sender.username", read_only=True)
-    recipient_name = serializers.CharField(source="recipient.username", read_only=True)
+    sender_name = serializers.SerializerMethodField()
+    recipient_name = serializers.SerializerMethodField()
+    sender_role = serializers.CharField(source="sender.role", read_only=True)
+    recipient_role = serializers.CharField(source="recipient.role", read_only=True)
+    sender_avatar = serializers.SerializerMethodField()
+    recipient_avatar = serializers.SerializerMethodField()
+    product_name = serializers.CharField(source="product.name", read_only=True, default=None)
+    job_title = serializers.CharField(source="job.title", read_only=True, default=None)
 
     class Meta:
         model = Message
         fields = [
-            "id", "sender", "sender_name", "recipient", "recipient_name",
-            "product", "body", "is_read", "created_at",
+            "id", "sender", "sender_name", "sender_role", "sender_avatar",
+            "recipient", "recipient_name", "recipient_role", "recipient_avatar",
+            "product", "product_name", "order", "transport_request", "job", "job_title",
+            "parent", "body", "is_read", "created_at",
         ]
-        read_only_fields = ["sender", "is_read", "created_at"]
+        read_only_fields = ["sender", "created_at"]
+
+    def get_sender_name(self, obj):
+        return obj.sender.get_full_name() or obj.sender.username
+
+    def get_recipient_name(self, obj):
+        return obj.recipient.get_full_name() or obj.recipient.username
+
+    def _avatar(self, user):
+        if user and user.avatar:
+            request = self.context.get("request")
+            return request.build_absolute_uri(user.avatar.url) if request else user.avatar.url
+        return None
+
+    def get_sender_avatar(self, obj):
+        return self._avatar(obj.sender)
+
+    def get_recipient_avatar(self, obj):
+        return self._avatar(obj.recipient)
 
     def validate_recipient(self, recipient):
         me = self.context["request"].user

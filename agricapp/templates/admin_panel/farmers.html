@@ -1,0 +1,39 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Farmers — Smart Agric Admin{% endblock %}
+{% block page_title %}Farmer / Seller Management{% endblock %}
+{% block content %}
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>🧑‍🌾 Registered Farmers &amp; Sellers</h3>
+    <form class="ap-toolbar" method="get">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search…">
+      <select name="vstatus">
+        <option value="">All Verification States</option>
+        <option value="pending" {% if vstatus == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="approved" {% if vstatus == 'approved' %}selected{% endif %}>Approved</option>
+        <option value="rejected" {% if vstatus == 'rejected' %}selected{% endif %}>Rejected</option>
+      </select>
+      <button class="ap-btn sm" type="submit">Filter</button>
+    </form>
+  </div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Farmer</th><th>Farm</th><th>County</th><th>Products</th><th>Verification</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+      {% for u in page_obj %}
+        <tr>
+          <td><b>{{ u.username }}</b><br><span style="color:var(--ap-ink-soft);font-size:.78rem;">{{ u.email|default:"" }}</span></td>
+          <td>{{ u.farmer_profile.farm_name|default:"—" }}</td>
+          <td>{{ u.farmer_profile.county|default:u.location|default:"—" }}</td>
+          <td>{{ u.products.count }}</td>
+          <td><span class="ap-badge {% if u.verification_status == 'approved' %}b-good{% elif u.verification_status == 'rejected' %}b-bad{% else %}b-warn{% endif %}">{{ u.get_verification_status_display }}</span></td>
+          <td>{{ u.date_joined|date:"d M Y" }}</td>
+          <td class="ap-actions-cell"><a class="ap-btn sm outline" href="{% url 'adminpanel:user_detail' u.pk %}">Manage</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="ap-empty">No farmers found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include "admin_panel/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

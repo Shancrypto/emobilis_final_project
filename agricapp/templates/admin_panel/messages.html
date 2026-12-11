@@ -1,0 +1,32 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Messages — Smart Agric Admin{% endblock %}
+{% block page_title %}Message Moderation{% endblock %}
+{% block content %}
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>✉️ Platform Messages</h3>
+    <form class="ap-toolbar" method="get">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search messages or users…">
+      <button class="ap-btn sm" type="submit">Search</button>
+    </form>
+  </div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>From</th><th>To</th><th>Product</th><th>Message</th><th>Read</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for m in page_obj %}
+        <tr>
+          <td><b>{{ m.sender.username }}</b></td>
+          <td>{{ m.recipient.username }}</td>
+          <td>{{ m.product.name|default:"—" }}</td>
+          <td style="max-width:380px;">{{ m.body|truncatechars:120 }}</td>
+          <td>{% if m.is_read %}<span class="ap-badge b-mute">Read</span>{% else %}<span class="ap-badge b-warn">Unread</span>{% endif %}</td>
+          <td>{{ m.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="6" class="ap-empty">No messages found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include "admin_panel/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

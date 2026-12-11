@@ -1,0 +1,43 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Payments — Smart Agric Admin{% endblock %}
+{% block page_title %}M-Pesa Payment Management{% endblock %}
+{% block content %}
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>💳 Payment Transactions</h3>
+    <form class="ap-toolbar" method="get">
+      <input type="text" name="q" value="{{ search }}" placeholder="Receipt, phone, buyer, order ref…">
+      <select name="status">
+        <option value="">All Statuses</option>
+        <option value="success" {% if status == 'success' %}selected{% endif %}>Successful</option>
+        <option value="failed" {% if status == 'failed' %}selected{% endif %}>Failed</option>
+        <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+        <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="processing" {% if status == 'processing' %}selected{% endif %}>Processing</option>
+      </select>
+      <button class="ap-btn sm" type="submit">Filter</button>
+    </form>
+  </div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Order Ref</th><th>Buyer</th><th>Phone</th><th>Amount</th><th>Method</th><th>Status</th><th>M-Pesa Receipt</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for p in page_obj %}
+        <tr>
+          <td><b>{{ p.order_reference|default:"—" }}</b><br><span style="font-size:.75rem;color:var(--ap-ink-soft);">{{ p.order.product.name|default:"" }}</span></td>
+          <td>{{ p.buyer.username|default:"—" }}</td>
+          <td>{{ p.phone_number|default:"—" }}</td>
+          <td><b>KSh {{ p.amount|floatformat:0 }}</b></td>
+          <td>{{ p.get_method_display }}</td>
+          <td><span class="ap-badge {% if p.status == 'success' %}b-good{% elif p.status == 'failed' or p.status == 'cancelled' %}b-bad{% else %}b-warn{% endif %}">{{ p.get_status_display }}</span>
+              {% if p.result_desc %}<br><span style="font-size:.72rem;color:var(--ap-ink-soft);">{{ p.result_desc|truncatechars:50 }}</span>{% endif %}</td>
+          <td><code style="font-size:.78rem;">{{ p.mpesa_receipt|default:"—" }}</code></td>
+          <td>{{ p.transaction_date|date:"d M Y H:i"|default:p.created_at|date:"d M Y H:i" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="ap-empty">No transactions found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include "admin_panel/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

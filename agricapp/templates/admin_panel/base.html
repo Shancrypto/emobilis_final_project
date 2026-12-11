@@ -1,0 +1,92 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Smart Agric Admin{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'admin-panel.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="ap-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="ap-sidebar" id="apSidebar">
+    <div class="ap-brand">
+      <div class="mark">🌿</div>
+      <div>
+        <div class="name">Smart<span style="color:#ffd97a">Agric</span></div>
+        <div class="sub">Admin Console</div>
+      </div>
+    </div>
+    <nav class="ap-nav">
+      <a href="{% url 'adminpanel:dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span class="ico">📊</span> Dashboard</a>
+
+      <div class="sec">People</div>
+      <a href="{% url 'adminpanel:users' %}" class="{% if request.resolver_match.url_name == 'users' or request.resolver_match.url_name == 'user_detail' %}active{% endif %}"><span class="ico">👥</span> All Users</a>
+      <a href="{% url 'adminpanel:farmers' %}" class="{% if request.resolver_match.url_name == 'farmers' %}active{% endif %}"><span class="ico">🧑‍🌾</span> Farmers / Sellers
+        {% if nav_counts.farmers %}<span class="badge">{{ nav_counts.farmers }}</span>{% endif %}</a>
+      <a href="{% url 'adminpanel:buyers' %}" class="{% if request.resolver_match.url_name == 'buyers' %}active{% endif %}"><span class="ico">🛒</span> Buyers</a>
+      <a href="{% url 'adminpanel:drivers' %}" class="{% if request.resolver_match.url_name == 'drivers' %}active{% endif %}"><span class="ico">🚚</span> Drivers
+        {% if nav_counts.drivers %}<span class="badge">{{ nav_counts.drivers }}</span>{% endif %}</a>
+
+      <div class="sec">Commerce</div>
+      <a href="{% url 'adminpanel:products' %}" class="{% if request.resolver_match.url_name == 'products' or request.resolver_match.url_name == 'product_edit' %}active{% endif %}"><span class="ico">📦</span> Products</a>
+      <a href="{% url 'adminpanel:orders' %}" class="{% if request.resolver_match.url_name == 'orders' %}active{% endif %}"><span class="ico">📋</span> Orders
+        {% if nav_counts.orders %}<span class="badge">{{ nav_counts.orders }}</span>{% endif %}</a>
+      <a href="{% url 'adminpanel:payments' %}" class="{% if request.resolver_match.url_name == 'payments' %}active{% endif %}"><span class="ico">💳</span> M-Pesa Payments</a>
+      <a href="{% url 'adminpanel:deliveries' %}" class="{% if request.resolver_match.url_name == 'deliveries' %}active{% endif %}"><span class="ico">🚛</span> Deliveries</a>
+      <a href="{% url 'adminpanel:image_library' %}" class="{% if 'image_library' in request.resolver_match.url_name %}active{% endif %}"><span class="ico">🖼️</span> Image Library</a>
+
+      <div class="sec">Insights</div>
+      <a href="{% url 'adminpanel:analytics' %}" class="{% if request.resolver_match.url_name == 'analytics' %}active{% endif %}"><span class="ico">📈</span> Analytics &amp; Reports</a>
+      <a href="{% url 'adminpanel:messages' %}" class="{% if request.resolver_match.url_name == 'messages' %}active{% endif %}"><span class="ico">✉️</span> Messages</a>
+      <a href="{% url 'adminpanel:notifications' %}" class="{% if request.resolver_match.url_name == 'notifications' or request.resolver_match.url_name == 'notification_read' %}active{% endif %}"><span class="ico">🔔</span> Notifications
+        {% if nav_counts.notifications %}<span class="badge">{{ nav_counts.notifications }}</span>{% endif %}</a>
+
+      <div class="sec">System</div>
+      <a href="{% url 'adminpanel:settings' %}" class="{% if request.resolver_match.url_name == 'settings' %}active{% endif %}"><span class="ico">⚙️</span> System Settings</a>
+      <a href="/admin/" target="_blank"><span class="ico">🛠️</span> Django Admin</a>
+    </nav>
+    <div class="ap-sidebar-foot">
+      <form method="post" action="{% url 'adminpanel:logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="ap-logout-btn">🚪 Log Out</button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="ap-main">
+    <header class="ap-topbar">
+      <button class="ap-icon-btn ap-menu-btn" onclick="document.getElementById('apSidebar').classList.toggle('open')">☰</button>
+      <div>
+        <div class="page-title">{% block page_title %}Dashboard{% endblock %}</div>
+        <div class="date">{{ today }}</div>
+      </div>
+      <div class="spacer"></div>
+      <form class="ap-search" method="get" action="{% url 'adminpanel:users' %}">
+        <input type="text" name="q" placeholder="Search users…">
+      </form>
+      <a class="ap-icon-btn" href="{% url 'adminpanel:notifications' %}" title="Notifications" style="text-decoration:none;">🔔
+        {% if nav_counts.notifications %}<span class="dot"></span>{% endif %}</a>
+      <div class="ap-user">
+        <div class="avatar">{{ request.user.username|slice:":1"|upper }}</div>
+        <div class="who"><b>{{ request.user.username }}</b><span>Administrator</span></div>
+      </div>
+    </header>
+
+    <main class="ap-content">
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="ap-alert {% if msg.tags == 'success' %}ok{% elif msg.tags == 'error' %}err{% elif msg.tags == 'warning' %}warn{% else %}info{% endif %}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% block scripts %}{% endblock %}
+</body>
+</html>

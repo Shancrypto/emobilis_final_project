@@ -112,13 +112,13 @@ class PaymentNotificationSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentNotification
         fields = [
-            "id", "order", "order_reference", "notification_type", "message",
+            "id", "order", "order_reference", "notification_type", "link_view", "message",
             "order_status", "payment_status", "approval_status", "is_read", "created_at",
         ]
         read_only_fields = fields
 
     def get_order_reference(self, obj):
-        return f"ORD-{obj.order_id}"
+        return f"ORD-{obj.order_id}" if obj.order_id else ""
 
 
 def _build_cart_quote(items_raw):
@@ -211,7 +211,10 @@ class CheckoutOrdersView(APIView):
             )
 
         initiate_payment = bool(request.data.get("initiate_payment", False))
-        phone = (request.data.get("phone") or request.user.phone or "").strip()
+        if "phone" in request.data:
+            phone = (request.data.get("phone") or "").strip()
+        else:
+            phone = (request.user.phone or "").strip()
         expected_total = request.data.get("expected_total")
         if expected_total is None and "total_amount" in request.data:
             expected_total = request.data.get("total_amount")
@@ -383,7 +386,10 @@ class InitiatePaymentView(APIView):
     def post(self, request):
         order_id = request.data.get("order")
         order_ids_raw = request.data.get("orders")
-        phone = request.data.get("phone") or request.user.phone
+        if "phone" in request.data:
+            phone = (request.data.get("phone") or "").strip()
+        else:
+            phone = (request.user.phone or "").strip()
         expected_amount = request.data.get("amount")
 
         if order_ids_raw and isinstance(order_ids_raw, list):

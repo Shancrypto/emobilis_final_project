@@ -106,7 +106,7 @@
         <div class="sa-hero-brand">
           <span class="brand-green">Smart</span><span class="brand-dark">Agric</span>
         </div>
-        <h1>Farmers, Buyers and Drivers...<br>All in One Place!</h1>
+        <h1>Fresh From Kenyan Farms,<br>To Your Table.</h1>
         <p class="sa-hero-sub">Buy and sell farm produce, find trusted drivers for delivery, and grow your agricultural business across Kenya.</p>
         <div class="sa-hero-cta">
           <button type="button" class="sa-btn-primary" onclick="scrollToAuth('signup')">
@@ -116,9 +116,11 @@
             Find a Driver <span class="truck-ico" aria-hidden="true">🚚</span>
           </button>
         </div>
-      </div>
-      <div class="sa-hero-badge-script" aria-hidden="true">
-        Together for<br>a Food Secure<br>Kenya
+        <div class="sa-hero-trust">
+          <span>🔒 Secure M-Pesa Payments</span>
+          <span>✅ Verified Farmers &amp; Drivers</span>
+          <span>🚚 Nationwide Delivery</span>
+        </div>
       </div>
     </div>
   </section>
@@ -244,7 +246,7 @@
     <div class="panel">
       <div class="panel-head">
         <h3>🧺 Fresh Farm Produce Marketplace</h3>
-        <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;">Browse freely · Log in to checkout</span>
+        <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;">Fresh produce, delivered across Kenya</span>
       </div>
       <div class="panel-body">
         <div class="toolbar" style="margin-bottom:14px;">
@@ -252,7 +254,7 @@
           <select id="publicLocationFilter" onchange="renderPublicMarketplace()">
             <option value="">All Locations</option>
           </select>
-          <button type="button" class="btn gold" onclick="scrollToAuth('login')">Log In to Checkout →</button>
+          <button type="button" class="btn gold" onclick="scrollToAuth('login')">Log In to Order →</button>
         </div>
         <p id="publicMarketStatus" style="color:var(--ink-soft);font-size:0.85rem;margin:0 0 12px;">Loading available farm produce…</p>
         <div class="listing-grid" id="publicMarketGrid" style="grid-template-columns:repeat(4,1fr)"></div>
@@ -446,26 +448,6 @@
         </ul>
       </div>
 
-      {% comment %} <div class="sa-footer-app-card"> {% endcomment %}
-        {% comment %} <div class="sa-app-info">
-          <h4>Download Our App</h4>
-          <p>Get the Smart Agric app for a better experience.</p>
-          <a href="#authCards" class="sa-play-badge" onclick="scrollToAuth('signup');return false;">
-            <span class="play-tri">▶</span>
-            <span>
-              <small>GET IT ON</small>
-              <strong>Google Play</strong>
-            </span>
-          </a>
-        </div> {% endcomment %}
-        <div class="sa-footer-col">
-          <div class="sa-phone-mockup" aria-hidden="true">
-            <div class="sa-phone-screen">
-              <div class="sa-phone-brand">🌿 Smart Agric</div>
-              <div class="sa-phone-field"></div>
-            </div>
-          </div>
-        </div>
     </div>
 
     <div class="sa-footer-bottom">
@@ -504,7 +486,7 @@
     <button class="icon-btn" title="Notifications" onclick="openNotificationsModal()">🔔<span class="dot" id="notifDot" style="display:none;"></span></button>
     <button class="icon-btn" title="Messages" onclick="switchView('messages')">✉️<span class="dot" id="msgDot"></span></button>
     <div class="user-chip">
-      <img src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?auto=format&fit=crop&w=100&q=70" alt="user">
+      <span class="user-avatar" id="chipAvatar">👤</span>
       <div class="who"><b id="chipName">—</b><span id="chipRole">—</span></div>
       <button class="btn small" style="margin-left:8px;background:var(--clay)" onclick="logout()">Log Out</button>
     </div>
@@ -526,6 +508,8 @@
         <li><a href="#" data-view="tips" class="side-link"><span class="ico">🌾</span>Farming Tips &amp; Weather</a></li>
         <li><a href="#" data-view="expert" class="side-link"><span class="ico">🩺</span>Disease / Expert Help</a></li>
         <li><a href="#" data-view="messages" class="side-link"><span class="ico">✉️</span>Messages</a></li>
+        <li><a href="#" data-view="postjob" class="side-link"><span class="ico">📝</span>Post a Job</a></li>
+        <li><a href="#" data-view="myjobs" class="side-link"><span class="ico">💼</span>My Job Ads</a></li>
       </ul>
     </div>
 
@@ -538,10 +522,13 @@
         <li><a href="#" data-view="cart" class="side-link"><span class="ico">🛒</span>Shopping Cart <span class="pill" id="sideCartCount">0</span></a></li>
         <li><a href="#" data-view="buyerorders" class="side-link"><span class="ico">📦</span>My Orders</a></li>
         <li><a href="#" data-view="buyerpayments" class="side-link"><span class="ico">💳</span>Payment History</a></li>
+        <li><a href="#" data-view="finddriver" class="side-link"><span class="ico">🚚</span>Find a Driver</a></li>
         <li><a href="#" data-view="favorites" class="side-link"><span class="ico">📗</span>Favorite Farms</a></li>
         <li><a href="#" data-view="weather" class="side-link"><span class="ico">🌦️</span>Weather Alerts</a></li>
         <li><a href="#" data-view="messages" class="side-link"><span class="ico">✉️</span>Messages</a></li>
         <li><a href="#" data-view="recommended" class="side-link"><span class="ico">🌽</span>Recommended Crops</a></li>
+        <li><a href="#" data-view="postjob" class="side-link"><span class="ico">📝</span>Post a Job</a></li>
+        <li><a href="#" data-view="myjobs" class="side-link"><span class="ico">💼</span>My Job Ads</a></li>
       </ul>
     </div>
 
@@ -567,11 +554,12 @@
       <div class="side-head side-head-btn" onclick="switchView('home')" title="Go to Driver Dashboard"><span class="ico">🚚</span> Driver Dashboard</div>
       <ul>
         <li><a href="#" data-view="home" class="side-link"><span class="ico">🏠</span>Overview</a></li>
-        <li><a href="#" data-view="driverjobs" class="side-link"><span class="ico">📋</span>Available Jobs</a></li>
+        <li><a href="#" data-view="driverjobs" class="side-link"><span class="ico">🚚</span>Delivery Requests</a></li>
         <li><a href="#" data-view="driverdeliveries" class="side-link"><span class="ico">🚗</span>Active Deliveries</a></li>
         <li><a href="#" data-view="drivercompleted" class="side-link"><span class="ico">✅</span>Completed Deliveries</a></li>
         <li><a href="#" data-view="drivervehicles" class="side-link"><span class="ico">🚛</span>My Vehicles</a></li>
         <li><a href="#" data-view="driverearnings" class="side-link"><span class="ico">💰</span>Earnings</a></li>
+        <li><a href="#" data-view="findajob" class="side-link"><span class="ico">💼</span>Find a Job</a></li>
         <li><a href="#" data-view="driverreviews" class="side-link"><span class="ico">⭐</span>Reviews</a></li>
         <li><a href="#" data-view="driverprofile" class="side-link"><span class="ico">👤</span>My Profile</a></li>
         <li><a href="#" data-view="messages" class="side-link"><span class="ico">✉️</span>Messages</a></li>
@@ -615,17 +603,38 @@
           <div class="panel-head"><h3>🧾 Buyer Insights</h3><div class="dots"><span></span><span></span><span></span></div></div>
           <div class="panel-body">
             <div class="insight-grid">
-              <div class="insight-box clickable" onclick="switchView('buyerorders')"><span class="emoji">📦</span>My Orders: <b id="buyerOrderCount">—</b></div>
-              <div class="insight-box clickable" onclick="switchView('favorites')"><span class="emoji">❤️</span>Favorite Farmers: <b id="buyerFavCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('buyerorders')"><span class="emoji">📦</span>Total Orders: <b id="buyerOrderCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('buyerorders')"><span class="emoji">⏳</span>Pending: <b id="buyerPendingCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('buyerpayments')"><span class="emoji">💳</span>Paid: <b id="buyerPaidCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('buyerorders')"><span class="emoji">✅</span>Approved: <b id="buyerApprovedCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('buyerorders')"><span class="emoji">🚚</span>Completed: <b id="buyerCompletedCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('buyerorders')"><span class="emoji">❌</span>Cancelled: <b id="buyerCancelledCount">—</b></div>
               <div class="insight-box clickable" onclick="switchView('messages')"><span class="emoji">✉️</span>Unread Messages: <b id="buyerMsgCount">—</b></div>
-              <div class="insight-box clickable" onclick="switchView('recommended')"><span class="emoji">🌽</span>Recommended Crops: <b>View</b></div>
+              <div class="insight-box clickable" onclick="switchView('finddriver')"><span class="emoji">🚛</span>Find Driver: <b>Browse</b></div>
             </div>
-            <button class="btn outline block" style="margin-top:14px;" onclick="switchView('buyerorders')">View My Orders ▾</button>
+            <h4 style="margin:14px 0 8px;font-size:0.88rem;">Recent Purchases</h4>
+            <div id="buyerRecentPurchases" class="rec-list"><p class="empty-note">Loading…</p></div>
+            <button class="btn outline block" style="margin-top:12px;" onclick="switchView('buyerorders')">View All Orders ▾</button>
           </div>
         </div>
       </div>
 
       <!-- ===== FARMER HOME — Welcome & Quick Launch ===== -->
+      <div class="role-only farmer" style="margin-bottom:16px;">
+        <div class="insight-grid">
+          <div class="insight-box clickable" onclick="switchView('myproducts')"><span class="emoji">📦</span>Total Products: <b id="farmerStatTotalProd">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('myproducts')"><span class="emoji">🟢</span>Active Products: <b id="farmerStatActiveProd">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('myproducts')"><span class="emoji">🔴</span>Out of Stock: <b id="farmerStatOutStock">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('farmerorders')"><span class="emoji">📋</span>Total Orders: <b id="farmerStatTotalOrders">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('farmerorders')"><span class="emoji">⏳</span>Pending: <b id="farmerStatPendingOrders">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('farmerorders')"><span class="emoji">💳</span>Paid Orders: <b id="farmerStatPaidOrders">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('farmerorders')"><span class="emoji">✅</span>Approved: <b id="farmerStatApprovedOrders">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('delivery')"><span class="emoji">🚚</span>Completed: <b id="farmerStatCompletedOrders">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('analytics')"><span class="emoji">🛒</span>Total Sales: <b id="farmerStatTotalSales">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('analytics')"><span class="emoji">💰</span>Total Revenue: <b id="farmerStatRevenue">—</b></div>
+          <div class="insight-box clickable" onclick="switchView('messages')"><span class="emoji">✉️</span>Unread Messages: <b id="farmerStatUnreadMsg">—</b></div>
+        </div>
+      </div>
       <div class="grid-2 role-only farmer">
         <div class="panel">
           <div class="panel-head"><h3>📈 Sales Analytics</h3><div class="dots"><span></span><span></span><span></span></div></div>
@@ -636,8 +645,8 @@
                 <canvas id="salesChart" height="140"></canvas>
               </div>
               <div class="stat-stack">
-                <div class="stat-box income"><div><div class="lbl">Total Income</div><div class="val" id="farmerIncomeHome">KSh 0</div></div><button class="btn small" style="background:var(--leaf-800)" onclick="showToast('Payout settled ✔')">Settle Up</button></div>
-                <div class="stat-box crop"><span class="emoji" style="font-size:1.4rem">🍅</span><div><div class="lbl">Top Crop</div><div class="val" id="farmerTopCropHome" style="font-size:1.05rem">—</div></div></div>
+                <div class="stat-box income clickable" onclick="switchView('analytics')"><div><div class="lbl">Paid Revenue</div><div class="val" id="farmerIncomeHome">KSh 0</div></div><button class="btn small" style="background:var(--leaf-800)" onclick="event.stopPropagation();switchView('analytics')">View Analytics</button></div>
+                <div class="stat-box crop clickable" onclick="switchView('analytics')"><span class="emoji" style="font-size:1.4rem">🍅</span><div><div class="lbl">Top Crop</div><div class="val" id="farmerTopCropHome" style="font-size:1.05rem">—</div></div></div>
               </div>
             </div>
           </div>
@@ -663,15 +672,23 @@
           <div class="panel-head"><h3 id="driverHomeTitle">🚚 My Driver Dashboard</h3><div class="dots"><span></span><span></span><span></span></div></div>
           <div class="panel-body">
             <div class="insight-grid">
-              <div class="insight-box clickable" onclick="switchView('driverdeliveries')"><span class="emoji">🚗</span>Active Deliveries: <b id="driverActiveCount">—</b></div>
-              <div class="insight-box clickable" onclick="switchView('driverjobs')"><span class="emoji">📋</span>Available Jobs: <b id="driverAvailableCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverjobs')"><span class="emoji">📋</span>Total Requests: <b id="driverTotalReqCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverjobs')"><span class="emoji">⏳</span>Pending: <b id="driverAvailableCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverdeliveries')"><span class="emoji">🤝</span>Accepted: <b id="driverAcceptedCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverdeliveries')"><span class="emoji">🚗</span>Active: <b id="driverActiveCount">—</b></div>
               <div class="insight-box clickable" onclick="switchView('drivercompleted')"><span class="emoji">✅</span>Completed: <b id="driverCompletedCount">—</b></div>
-              <div class="insight-box clickable" onclick="switchView('driverearnings')"><span class="emoji">💰</span>Total Earnings: <b id="driverEarningsCount">—</b></div>
-              <div class="insight-box clickable" onclick="switchView('driverreviews')"><span class="emoji">⭐</span>Rating: <b id="driverRatingCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('drivercompleted')"><span class="emoji">❌</span>Cancelled: <b id="driverCancelledCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverearnings')"><span class="emoji">💰</span>Earnings: <b id="driverEarningsCount">—</b></div>
+              <div class="insight-box clickable" onclick="toggleDriverAvailability()"><span class="emoji">🟢</span>Status: <b id="driverAvailStatus">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('messages')"><span class="emoji">✉️</span>Unread Messages: <b id="driverUnreadMsgCount">—</b></div>
               <div class="insight-box clickable" onclick="switchView('drivervehicles')"><span class="emoji">🚛</span>Vehicles: <b id="driverVehicleCount">—</b></div>
+              <div class="insight-box clickable" onclick="switchView('driverreviews')"><span class="emoji">⭐</span>Rating: <b id="driverRatingCount">—</b></div>
             </div>
             <div id="driverVerificationBanner" style="margin-top:14px;"></div>
-            <button class="btn outline block" style="margin-top:14px;" onclick="switchView('driverjobs')">Browse Available Jobs ▾</button>
+            <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+              <button class="btn outline" style="flex:1;" onclick="switchView('driverjobs')">Delivery Requests ▾</button>
+              <button class="btn gold" style="flex:1;" onclick="switchView('findajob')">💼 Find a Job</button>
+            </div>
           </div>
         </div>
         <div class="panel">
@@ -777,8 +794,8 @@
         <div class="panel-head"><h3>📦 My Products</h3></div>
         <div class="panel-body">
           <table class="data-table" id="myProductsTable">
-            <thead><tr><th>Product</th><th>Price/kg</th><th>Qty (kg)</th><th>Location</th><th>Status</th></tr></thead>
-            <tbody><tr><td colspan="5">Loading products…</td></tr></tbody>
+            <thead><tr><th>Product</th><th>Price/kg</th><th>Qty (kg)</th><th>Location</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody><tr><td colspan="6">Loading products…</td></tr></tbody>
           </table>
           <h3 style="margin-top:26px;">➕ Add New Product</h3>
           <form id="addProductForm" class="form-grid" onsubmit="return addProduct(event)">
@@ -788,6 +805,18 @@
             <div><label>Quantity (kg)</label><input required id="npQty" type="number" min="0" placeholder="200"></div>
             <div style="grid-column:1/-1;"><label>Location</label><input required id="npLoc" placeholder="e.g. Kisii"></div>
             <div style="grid-column:1/-1;"><label>Description</label><textarea id="npDesc" rows="2" placeholder="Brief description of your produce…"></textarea></div>
+            <div style="grid-column:1/-1;">
+              <label>Product Image</label>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <input type="file" id="npImage" accept="image/*" style="flex:1;min-width:200px;" onchange="previewNpImage(this)">
+                <button type="button" class="btn outline" onclick="openImagePicker()">🖼️ Choose from Library</button>
+              </div>
+              <input type="hidden" id="npLibraryImage">
+              <div id="npImagePreview" style="margin-top:10px;display:none;">
+                <img id="npImagePreviewImg" alt="Selected product image" style="max-width:180px;border-radius:10px;border:1.5px solid var(--leaf-600);">
+                <div style="font-size:0.78rem;color:var(--ink-soft);margin-top:4px;" id="npImagePreviewLabel"></div>
+              </div>
+            </div>
             <div style="grid-column:1/-1;"><button class="btn gold" type="submit">+ Add Product</button></div>
           </form>
         </div>
@@ -810,11 +839,6 @@
               <input id="checkoutAddress" class="input" placeholder="e.g. Westlands, Nairobi">
               <label class="field-label">M-Pesa Phone Number</label>
               <input id="checkoutPhone" class="input" type="tel" placeholder="0712345678 or 254712345678">
-              <p class="muted" style="margin-top:8px;">
-                All payments go to the central Smart Agric account via Safaricom M-Pesa STK Push.
-                After payment, an administrator reviews and approves your order before seller dispatch.
-              </p>
-              <div id="checkoutSimControls" style="margin-top:10px;"></div>
             </div>
             <div class="chart-box">
               <h4>Complete Order Summary</h4>
@@ -914,8 +938,24 @@
             <div class="stat-stack">
               <div class="stat-box income"><div><div class="lbl">Paid Sales Revenue (<span id="analyticsPaidCount">0</span> paid orders)</div><div class="val" id="analyticsTotalIncome">KSh 0</div></div></div>
               <div class="stat-box crop"><div><div class="lbl">Admin-Approved Revenue (<span id="analyticsApprovedCount">0</span> orders)</div><div class="val" id="analyticsApprovedIncome" style="font-size:1.1rem">KSh 0</div></div></div>
-              <div class="stat-box crop"><div><div class="lbl">Awaiting Admin Approval</div><div class="val" id="analyticsPendingApprovalCount" style="font-size:1.05rem">0 orders</div></div></div>
-              <div class="stat-box crop"><div><div class="lbl">Best Seller</div><div class="val" id="analyticsBestSeller" style="font-size:1.05rem">—</div></div></div>
+              <div class="stat-box crop"><div><div class="lbl">Pending Payments (<span id="analyticsPendingPayCount">0</span> orders)</div><div class="val" id="analyticsPendingPayTotal" style="font-size:1.05rem">KSh 0</div></div></div>
+              <div class="stat-box crop"><div><div class="lbl">Completed Deliveries / Best Seller</div><div class="val" id="analyticsBestSeller" style="font-size:1.05rem">—</div><div class="lbl" id="analyticsCompletedCount">0 completed</div></div></div>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top:22px;">
+            <div>
+              <h4 style="margin-bottom:8px;">🏆 Best-Selling Products</h4>
+              <table class="data-table">
+                <thead><tr><th>Product</th><th>Sold (kg)</th><th>Orders</th><th>Revenue</th></tr></thead>
+                <tbody id="analyticsBestProductsBody"><tr><td colspan="4">Loading…</td></tr></tbody>
+              </table>
+            </div>
+            <div>
+              <h4 style="margin-bottom:8px;">💳 Recent Paid Transactions</h4>
+              <table class="data-table">
+                <thead><tr><th>Order</th><th>Buyer</th><th>Product</th><th>Amount</th><th>Approval</th></tr></thead>
+                <tbody id="analyticsRecentTxBody"><tr><td colspan="5">Loading…</td></tr></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -996,15 +1036,194 @@
       </div>
     </section>
 
-    <!-- ===== MESSAGES INBOX ===== -->
+    <!-- ===== MESSAGES INBOX (2-Pane Conversation Centre) ===== -->
     <section class="section-view" id="view-messages">
       <div class="panel">
-        <div class="panel-head"><h3>✉️ Messages</h3></div>
+        <div class="panel-head">
+          <h3>✉️ Messages &amp; Conversations</h3>
+          <button class="btn small gold" onclick="openNewMessageModal()">+ New Message</button>
+        </div>
         <div class="panel-body">
-          <p style="color:var(--ink-soft);font-size:0.85rem;margin-bottom:16px;">Your conversations with farmers and buyers.</p>
-          <div id="messagesList" class="rec-list">
-            <p style="color:var(--ink-soft); font-size:0.85rem;">Loading messages…</p>
+          <div style="display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;min-height:420px;">
+            <div style="border:1px solid #e5ddc8;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:#fff;">
+              <div style="padding:10px 12px;background:#f7f4eb;border-bottom:1px solid #e5ddc8;font-weight:700;font-size:0.86rem;">Conversations</div>
+              <div id="msgThreadsList" style="flex:1;overflow-y:auto;padding:8px;">
+                <p class="empty-note">Loading conversations…</p>
+              </div>
+            </div>
+            <div id="msgThreadPane" style="border:1px solid #e5ddc8;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;background:#fdfcf8;">
+              <div id="msgThreadHeader" style="padding:12px 14px;background:#f7f4eb;border-bottom:1px solid #e5ddc8;display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-weight:700;color:var(--ink-soft);">Select a conversation to view messages</span>
+              </div>
+              <div id="msgThreadBody" style="flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;max-height:360px;">
+                <p class="empty-note">Choose a conversation on the left or click “New Message”.</p>
+              </div>
+              <form id="msgReplyForm" onsubmit="return sendThreadReply(event)" style="display:none;padding:10px 12px;border-top:1px solid #e5ddc8;background:#fff;gap:8px;align-items:center;">
+                <input id="msgReplyInput" class="input" placeholder="Write your reply…" required style="flex:1;margin:0;">
+                <button class="btn gold" type="submit">Send 📤</button>
+              </form>
+            </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== BUYER: FIND A DRIVER ===== -->
+    <section class="section-view role-only buyer" id="view-finddriver">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>🚚 Find a Verified Driver</h3>
+          <button class="btn small gold" onclick="openRequestDeliveryModal()">+ Request Delivery</button>
+        </div>
+        <div class="panel-body">
+          <div class="toolbar" style="margin-bottom:14px;">
+            <input id="driverSearchLoc" placeholder="Filter by county, town or route…" oninput="loadFindDrivers()">
+            <select id="driverFilterVehicle" onchange="loadFindDrivers()">
+              <option value="">All Vehicle Types</option>
+              <option value="motorcycle">Motorcycle</option>
+              <option value="tuktuk">Tuk-tuk</option>
+              <option value="pickup">Pickup</option>
+              <option value="van">Van</option>
+              <option value="small_truck">Small Truck</option>
+              <option value="medium_truck">Medium Truck</option>
+              <option value="large_truck">Large Truck</option>
+            </select>
+            <button class="btn outline" onclick="loadFindDrivers()">Search</button>
+          </div>
+          <div id="findDriversGrid" class="listing-grid"><p class="empty-note">Loading verified drivers…</p></div>
+          <h3 style="margin-top:26px;">📋 My Delivery Requests</h3>
+          <table class="data-table">
+            <thead><tr><th>Request</th><th>Route</th><th>Weight</th><th>Fee</th><th>Driver / Vehicle</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="buyerTransportBody"><tr><td colspan="7">Loading delivery requests…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SMART AGRIC JOBS: POST A JOB (Farmer & Buyer) ===== -->
+    <section class="section-view role-only farmer buyer" id="view-postjob">
+      <div class="panel">
+        <div class="panel-head"><h3>📝 Post a Job — Smart Agric Jobs</h3></div>
+        <div class="panel-body">
+          <form id="postJobForm" class="form-grid" onsubmit="return submitJobPosting(event)">
+            <input type="hidden" id="pjEditId" value="">
+            <div><label>Job Title *</label><input required id="pjTitle" placeholder="e.g. Maize Harvesting Workers / Delivery Driver"></div>
+            <div><label>Job Category *</label>
+              <select id="pjCategory" required>
+                <option value="general_farm_work">General Farm Work</option>
+                <option value="harvesting">Harvesting (Maize / Vegetables)</option>
+                <option value="planting_weeding">Planting &amp; Weeding</option>
+                <option value="irrigation_greenhouse">Irrigation &amp; Greenhouse</option>
+                <option value="livestock_poultry">Livestock &amp; Poultry Attendant</option>
+                <option value="farm_supervision">Farm Supervision &amp; Management</option>
+                <option value="sorting_packaging">Produce Sorting &amp; Packaging</option>
+                <option value="loading_offloading">Loading &amp; Offloading</option>
+                <option value="delivery_driver">Delivery Driver</option>
+                <option value="farm_transportation">Farm Transportation</option>
+                <option value="produce_collection">Produce Collection</option>
+                <option value="agricultural_logistics">Agricultural Logistics</option>
+                <option value="warehouse_work">Warehouse Work</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div><label>Location *</label><input required id="pjLocation" placeholder="e.g. Nakuru / Kiambu"></div>
+            <div><label>Workers Needed *</label><input required id="pjWorkers" type="number" min="1" value="1"></div>
+            <div><label>Employment Type *</label>
+              <select id="pjEmpType" required>
+                <option value="full_time">Full-time</option>
+                <option value="part_time">Part-time</option>
+                <option value="casual">Casual</option>
+                <option value="temporary">Temporary</option>
+                <option value="contract">Contract</option>
+                <option value="daily_work">Daily work</option>
+                <option value="seasonal_work">Seasonal work</option>
+              </select>
+            </div>
+            <div><label>Payment Amount (KSh) *</label><input required id="pjPayAmount" type="number" min="0" step="0.01" placeholder="1000"></div>
+            <div><label>Payment Arrangement *</label>
+              <select id="pjPayArr" required>
+                <option value="per_day">Per day</option>
+                <option value="per_hour">Per hour</option>
+                <option value="per_task">Per task</option>
+                <option value="per_week">Per week</option>
+                <option value="per_month">Per month</option>
+                <option value="negotiable">Negotiable</option>
+              </select>
+            </div>
+            <div><label>Start Date</label><input id="pjStartDate" type="date"></div>
+            <div><label>Duration</label><input id="pjDuration" placeholder="e.g. 2 weeks / Ongoing"></div>
+            <div><label>Application Deadline</label><input id="pjDeadline" type="date"></div>
+            <div style="grid-column:1/-1;"><label>Contact Information *</label><input required id="pjContact" placeholder="Phone number or email for inquiries"></div>
+            <div style="grid-column:1/-1;"><label>Required Skills</label><input id="pjSkills" placeholder="e.g. Valid driving licence, experience with farm produce"></div>
+            <div style="grid-column:1/-1;"><label>Job Description *</label><textarea required id="pjDesc" rows="3" placeholder="Describe responsibilities, working hours, and requirements…"></textarea></div>
+            <div style="grid-column:1/-1;display:flex;gap:10px;">
+              <button id="pjSubmitBtn" class="btn gold" type="submit">Publish Job Advertisement</button>
+              <button type="button" class="btn outline" onclick="resetPostJobForm()">Clear</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SMART AGRIC JOBS: MY JOB ADVERTISEMENTS (Farmer & Buyer) ===== -->
+    <section class="section-view role-only farmer buyer" id="view-myjobs">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>💼 My Job Advertisements</h3>
+          <button class="btn small gold" onclick="switchView('postjob')">+ Post a Job</button>
+        </div>
+        <div class="panel-body">
+          <table class="data-table">
+            <thead><tr><th>Job Title</th><th>Category</th><th>Location</th><th>Payment</th><th>Status</th><th>Applicants</th><th>Actions</th></tr></thead>
+            <tbody id="myJobsBody"><tr><td colspan="7">Loading your job advertisements…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== SMART AGRIC JOBS: FIND A JOB (Driver & Job Seekers) ===== -->
+    <section class="section-view role-only driver" id="view-findajob">
+      <div class="panel">
+        <div class="panel-head"><h3>💼 Find a Job — Smart Agric Jobs</h3></div>
+        <div class="panel-body">
+          <div class="toolbar" style="margin-bottom:14px;flex-wrap:wrap;">
+            <input id="jobSearchQ" placeholder="Search title, skills, description…" oninput="loadFindJobs()">
+            <input id="jobFilterLoc" placeholder="Location…" oninput="loadFindJobs()">
+            <select id="jobFilterCat" onchange="loadFindJobs()">
+              <option value="">All Categories</option>
+              <option value="delivery_driver">Delivery Driver</option>
+              <option value="farm_transportation">Farm Transportation</option>
+              <option value="produce_collection">Produce Collection</option>
+              <option value="agricultural_logistics">Agricultural Logistics</option>
+              <option value="general_farm_work">General Farm Work</option>
+              <option value="loading_offloading">Loading &amp; Offloading</option>
+              <option value="warehouse_work">Warehouse Work</option>
+              <option value="harvesting">Harvesting</option>
+            </select>
+            <select id="jobFilterType" onchange="loadFindJobs()">
+              <option value="">All Types</option>
+              <option value="full_time">Full-time</option>
+              <option value="part_time">Part-time</option>
+              <option value="casual">Casual</option>
+              <option value="temporary">Temporary</option>
+              <option value="contract">Contract</option>
+              <option value="daily_work">Daily work</option>
+              <option value="seasonal_work">Seasonal work</option>
+            </select>
+            <input id="jobFilterMinPay" type="number" min="0" placeholder="Min Pay (KSh)" style="max-width:140px;" oninput="loadFindJobs()">
+            <select id="jobFilterDate" onchange="loadFindJobs()">
+              <option value="">Any Date</option>
+              <option value="1">Last 24 hours</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+          </div>
+          <div id="findJobsList" class="rec-list"><p class="empty-note">Loading available jobs…</p></div>
+          <h3 style="margin-top:28px;">📄 My Job Applications</h3>
+          <table class="data-table">
+            <thead><tr><th>Job Title</th><th>Employer</th><th>Location</th><th>Applied On</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="myApplicationsBody"><tr><td colspan="6">Loading your applications…</td></tr></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -1251,11 +1470,14 @@
 
   <div class="section-view role-only driver" id="view-drivervehicles">
     <div class="panel">
-      <div class="panel-head"><h3>🚛 My Vehicles</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-head">
+        <h3>🚛 My Vehicles</h3>
+        <button class="btn small gold" onclick="openVehicleModal()">+ Add Vehicle</button>
+      </div>
       <div class="panel-body">
         <table class="data-table">
-          <thead><tr><th>Vehicle</th><th>Type</th><th>Capacity</th><th>Insurance</th><th>Inspection</th><th>Status</th></tr></thead>
-          <tbody id="driverVehiclesBody"><tr><td colspan="6">Loading vehicles…</td></tr></tbody>
+          <thead><tr><th>Vehicle</th><th>Type</th><th>Capacity</th><th>Insurance</th><th>Inspection</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="driverVehiclesBody"><tr><td colspan="7">Loading vehicles…</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -1286,7 +1508,10 @@
 
   <div class="section-view role-only driver" id="view-driverprofile">
     <div class="panel">
-      <div class="panel-head"><h3>👤 My Driver Profile</h3><div class="dots"><span></span><span></span><span></span></div></div>
+      <div class="panel-head">
+        <h3>👤 My Driver Profile</h3>
+        <button id="drvAvailToggleBtn" class="btn small gold" onclick="toggleDriverAvailability()">Toggle Availability</button>
+      </div>
       <div class="panel-body">
         <div class="insight-grid" id="driverProfileGrid">
           <div class="insight-box"><span class="emoji">👤</span>Name: <b id="drvName">—</b></div>
@@ -1297,7 +1522,27 @@
           <div class="insight-box"><span class="emoji">📅</span>Experience: <b id="drvExperience">—</b></div>
         </div>
         <p style="color:var(--ink-soft);font-size:0.88rem;margin-top:16px;"><strong>Areas served:</strong> <span id="drvAreas">—</span></p>
-        <div id="driverDocsList" class="rec-list" style="margin-top:16px;"></div>
+        <div id="driverDocsList" class="rec-list" style="margin-top:12px;"></div>
+        <h3 style="margin-top:24px;">✏️ Update Driver Profile &amp; Documents</h3>
+        <form id="driverProfileForm" class="form-grid" onsubmit="return saveDriverProfile(event)">
+          <div><label>First Name</label><input id="drvEditFirstName"></div>
+          <div><label>Last Name</label><input id="drvEditLastName"></div>
+          <div><label>Phone</label><input id="drvEditPhone"></div>
+          <div><label>County</label><input id="drvEditCounty"></div>
+          <div><label>Town</label><input id="drvEditTown"></div>
+          <div><label>Licence Class</label><input id="drvEditClass" placeholder="e.g. B, C, CE"></div>
+          <div><label>Experience (Years)</label><input id="drvEditExp" type="number" min="0"></div>
+          <div><label>Availability</label>
+            <select id="drvEditAvailable">
+              <option value="true">Available for Deliveries</option>
+              <option value="false">Unavailable</option>
+            </select>
+          </div>
+          <div style="grid-column:1/-1;"><label>Areas / Routes Served</label><input id="drvEditAreas" placeholder="e.g. Nairobi, Kiambu, Nakuru"></div>
+          <div><label>Profile Picture</label><input id="drvEditAvatar" type="file" accept="image/*"></div>
+          <div><label>Driving Licence Photo</label><input id="drvEditLicense" type="file" accept="image/*"></div>
+          <div style="grid-column:1/-1;"><button class="btn gold" type="submit">Save Profile Changes</button></div>
+        </form>
       </div>
     </div>
   </div>

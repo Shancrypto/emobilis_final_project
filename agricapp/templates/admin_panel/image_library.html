@@ -1,0 +1,53 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Image Library — Smart Agric Admin{% endblock %}
+{% block page_title %}Product Image Library{% endblock %}
+{% block content %}
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>🖼️ Agricultural Product Image Library</h3>
+    <div class="actions">
+      <form class="ap-toolbar" method="get">
+        <input type="text" name="q" value="{{ search }}" placeholder="Search title or keywords…">
+        <select name="category">
+          <option value="">All Categories</option>
+          {% for val,label in categories %}<option value="{{ val }}" {% if category == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <select name="active">
+          <option value="">Active &amp; Hidden</option>
+          <option value="1" {% if active == '1' %}selected{% endif %}>Active only</option>
+          <option value="0" {% if active == '0' %}selected{% endif %}>Hidden only</option>
+        </select>
+        <button class="ap-btn sm" type="submit">Filter</button>
+      </form>
+      <a class="ap-btn sm" href="{% url 'adminpanel:image_library_add' %}">+ Add Image</a>
+    </div>
+  </div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Preview</th><th>Title</th><th>Category</th><th>Keywords</th><th>Source</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for img in page_obj %}
+        <tr>
+          <td>{% if img.image %}<img class="thumb" src="{{ img.image.url }}" alt="">{% endif %}</td>
+          <td><b>{{ img.title }}</b></td>
+          <td><span class="ap-badge b-info">{{ img.get_category_display }}</span></td>
+          <td style="font-size:.78rem;color:var(--ap-ink-soft);max-width:220px;">{{ img.keywords|truncatechars:60 }}</td>
+          <td style="font-size:.78rem;">{{ img.source|default:"—" }}{% if img.attribution %}<br><span style="color:var(--ap-ink-soft);">{{ img.attribution }}</span>{% endif %}</td>
+          <td>{% if img.is_active %}<span class="ap-badge b-good">Active</span>{% else %}<span class="ap-badge b-mute">Hidden</span>{% endif %}</td>
+          <td class="ap-actions-cell">
+            <a class="ap-btn sm outline" href="{% url 'adminpanel:image_library_edit' img.pk %}">Edit</a>
+            <form class="ap-inline-form" method="post" action="{% url 'adminpanel:image_library_toggle' img.pk %}">{% csrf_token %}
+              <button class="ap-btn sm {% if img.is_active %}warn{% else %}outline{% endif %}">{% if img.is_active %}Hide{% else %}Show{% endif %}</button>
+            </form>
+            <form class="ap-inline-form" method="post" action="{% url 'adminpanel:image_library_delete' img.pk %}" onsubmit="return confirm('Delete this image permanently?')">{% csrf_token %}
+              <button class="ap-btn sm danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="ap-empty">No library images yet — add some to get started.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include "admin_panel/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

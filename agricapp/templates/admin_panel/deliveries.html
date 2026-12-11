@@ -1,0 +1,37 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Deliveries — Smart Agric Admin{% endblock %}
+{% block page_title %}Delivery Management{% endblock %}
+{% block content %}
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>🚛 Transport / Delivery Requests</h3>
+    <form class="ap-toolbar" method="get">
+      <select name="status">
+        <option value="">All Statuses</option>
+        {% for val,label in statuses %}<option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="ap-btn sm" type="submit">Filter</button>
+    </form>
+  </div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Request</th><th>Product</th><th>Farmer → Buyer</th><th>Route</th><th>Driver</th><th>Fee</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for t in page_obj %}
+        <tr>
+          <td><b>#{{ t.pk }}</b><br><span style="font-size:.75rem;color:var(--ap-ink-soft);">{{ t.quantity_kg }}kg est. {{ t.estimated_weight_kg }}kg</span></td>
+          <td>{{ t.product.name }}</td>
+          <td>{{ t.farmer.username }} → {{ t.buyer.username|default:"—" }}</td>
+          <td>{{ t.pickup_town }} → {{ t.destination_town }}</td>
+          <td>{{ t.assigned_driver.user.username|default:"Unassigned" }}</td>
+          <td>KSh {{ t.proposed_transport_fee|floatformat:0 }}</td>
+          <td><span class="ap-badge {% if t.transport_status == 'delivered' or t.transport_status == 'completed' %}b-good{% elif t.transport_status == 'cancelled' or t.transport_status == 'rejected' %}b-bad{% elif t.transport_status == 'in_transit' or t.transport_status == 'picked_up' %}b-info{% else %}b-warn{% endif %}">{{ t.get_transport_status_display }}</span></td>
+          <td>{{ t.created_at|date:"d M Y" }}</td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="ap-empty">No delivery requests.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include "admin_panel/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Edit {{ product.name }} — Smart Agric Admin{% endblock %}
+{% block page_title %}Edit Product{% endblock %}
+{% block content %}
+<div class="ap-panel" style="max-width:760px;">
+  <div class="ap-panel-head"><h3>✏️ {{ product.name }} <span style="font-weight:400;color:var(--ap-ink-soft);">by {{ product.farmer.username }}</span></h3></div>
+  <div class="ap-panel-body">
+    {% if product.image %}<p><img src="{{ product.image.url }}" alt="" style="max-width:220px;border-radius:10px;border:1px solid var(--ap-line);"></p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="ap-grid-2">
+        <div class="ap-field"><label>Product Name</label><input type="text" name="name" value="{{ product.name }}" required></div>
+        <div class="ap-field"><label>Category</label><input type="text" name="category" value="{{ product.category }}"></div>
+        <div class="ap-field"><label>Price per kg (KSh)</label><input type="number" step="0.01" min="0" name="price_per_kg" value="{{ product.price_per_kg }}"></div>
+        <div class="ap-field"><label>Stock (kg)</label><input type="number" min="0" name="quantity_kg" value="{{ product.quantity_kg }}"></div>
+        <div class="ap-field"><label>Location</label><input type="text" name="location" value="{{ product.location }}"></div>
+        <div class="ap-field"><label>Status</label>
+          <select name="status">
+            {% for val,label in product.Status.choices %}<option value="{{ val }}" {% if product.status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="ap-field"><label>Description</label><textarea name="description" rows="4">{{ product.description }}</textarea></div>
+      <label class="ap-check" style="margin-bottom:16px;"><input type="checkbox" name="is_approved" {% if product.is_approved %}checked{% endif %}> Approved for marketplace</label>
+      <div style="display:flex;gap:10px;">
+        <button class="ap-btn" type="submit">Save Changes</button>
+        <a class="ap-btn outline" href="{% url 'adminpanel:products' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

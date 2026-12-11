@@ -1,0 +1,82 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Dashboard — Smart Agric Admin{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+
+<div class="ap-stats">
+  <div class="ap-stat"><div class="ic ic-green">👥</div><div><div class="lbl">Total Users</div><div class="val">{{ stats.total_users }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-blue">🛒</div><div><div class="lbl">Buyers</div><div class="val">{{ stats.buyers }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-green">🧑‍🌾</div><div><div class="lbl">Farmers / Sellers</div><div class="val">{{ stats.farmers }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-purple">🚚</div><div><div class="lbl">Drivers</div><div class="val">{{ stats.drivers }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-gold">📦</div><div><div class="lbl">Products</div><div class="val">{{ stats.total_products }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-blue">📋</div><div><div class="lbl">Total Orders</div><div class="val">{{ stats.total_orders }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-green">✅</div><div><div class="lbl">Paid Orders</div><div class="val">{{ stats.paid_orders }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-gold">💰</div><div><div class="lbl">Total Revenue</div><div class="val">KSh {{ stats.total_revenue|floatformat:0 }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-amber ic-warn" style="background:#fdf0d0">⏳</div><div><div class="lbl">Pending Approvals</div><div class="val">{{ stats.pending_approvals }}</div></div></div>
+  <div class="ap-stat"><div class="ic ic-green">🎯</div><div><div class="lbl">Delivered</div><div class="val">{{ stats.delivered }}</div></div></div>
+</div>
+
+<div class="ap-grid-2">
+  <div class="ap-panel">
+    <div class="ap-panel-head"><h3>⏳ Orders Awaiting Approval</h3>
+      <a class="ap-btn sm outline" href="{% url 'adminpanel:orders' %}?payment_status=paid&amp;approval_status=pending">Review All</a></div>
+    <div class="ap-panel-body flush">
+      <table class="ap-table">
+        <thead><tr><th>Order</th><th>Buyer</th><th>Product</th><th>Seller</th><th>Total</th><th>Date</th></tr></thead>
+        <tbody>
+        {% for o in recent_orders %}
+          {% if o.payment_status == 'paid' and o.approval_status == 'pending' %}
+          <tr>
+            <td><b>#ORD-{{ o.pk }}</b></td>
+            <td>{{ o.buyer.username }}</td>
+            <td>{{ o.product.name }} × {{ o.quantity_kg }}kg</td>
+            <td>{{ o.product.farmer.username }}</td>
+            <td>KSh {{ o.grand_total|floatformat:0 }}</td>
+            <td>{{ o.created_at|date:"d M Y" }}</td>
+          </tr>
+          {% endif %}
+        {% empty %}<tr><td colspan="6" class="ap-empty">No pending approvals 🎉</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="ap-panel">
+      <div class="ap-panel-head"><h3>🔔 Verification Queue</h3></div>
+      <div class="ap-panel-body">
+        <div class="ap-kv" style="margin-bottom:10px;">
+          <div class="k">Pending Farmer Verifications</div>
+          <div class="v">{{ stats.pending_farmer_verifications }}</div>
+        </div>
+        <a class="ap-btn sm outline" style="width:100%;margin-bottom:10px;" href="{% url 'adminpanel:farmers' %}?vstatus=pending">Review Farmers →</a>
+        <div class="ap-kv" style="margin-bottom:10px;">
+          <div class="k">Pending Driver Verifications</div>
+          <div class="v">{{ stats.pending_driver_verifications }}</div>
+        </div>
+        <a class="ap-btn sm outline" style="width:100%;" href="{% url 'adminpanel:drivers' %}?vstatus=pending">Review Drivers →</a>
+      </div>
+    </div>
+
+    <div class="ap-panel">
+      <div class="ap-panel-head"><h3>💳 Recent Payments</h3>
+        <a class="ap-link" href="{% url 'adminpanel:payments' %}">View all →</a></div>
+      <div class="ap-panel-body flush">
+        <table class="ap-table">
+          <thead><tr><th>Ref</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead>
+          <tbody>
+          {% for p in recent_payments %}
+            <tr>
+              <td>{{ p.order_reference|default:"—" }}</td>
+              <td>KSh {{ p.amount|floatformat:0 }}</td>
+              <td><span class="ap-badge {% if p.status == 'success' %}b-good{% elif p.status == 'failed' or p.status == 'cancelled' %}b-bad{% else %}b-warn{% endif %}">{{ p.get_status_display }}</span></td>
+              <td><code style="font-size:.75rem;">{{ p.mpesa_receipt|default:"—" }}</code></td>
+            </tr>
+          {% empty %}<tr><td colspan="4" class="ap-empty">No payments yet</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

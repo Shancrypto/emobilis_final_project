@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — Smart Agric</title>
+  <link rel="stylesheet" href="{% static 'admin-panel.css' %}">
+</head>
+<body>
+<div class="ap-login-wrap">
+  <div class="ap-login-card">
+    <div class="ap-login-head">
+      <div class="logo">Smart<b>Agric</b></div>
+      <p>Agricultural Marketplace &amp; Logistics</p>
+    </div>
+    <div class="ap-login-body">
+      <h2>Administrator Sign In</h2>
+      <p class="sub">Restricted area — authorised personnel only.</p>
+
+      {% if messages %}
+        {% for msg in messages %}
+          <div class="ap-alert {% if msg.tags == 'error' %}err{% elif msg.tags == 'success' %}ok{% else %}info{% endif %}">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="post" action="{% url 'adminpanel:login' %}">
+        {% csrf_token %}
+        <div class="ap-field">
+          <label for="username">Username or Email</label>
+          <input type="text" id="username" name="username" required autofocus
+                 placeholder="admin username" autocomplete="username">
+        </div>
+        <div class="ap-field">
+          <label for="password">Password</label>
+          <div class="ap-pass-wrap">
+            <input type="password" id="password" name="password" required
+                   placeholder="••••••••" autocomplete="current-password">
+            <button type="button" class="ap-eye" onclick="togglePass()" title="Show/hide password">👁️</button>
+          </div>
+        </div>
+        <div class="ap-row">
+          <label class="ap-check"><input type="checkbox" name="remember" checked> Remember me</label>
+          <a class="ap-link" href="{% url 'adminpanel:forgot' %}">Forgot password?</a>
+        </div>
+        <button type="submit" class="ap-btn">🔐 Sign In to Dashboard</button>
+      </form>
+      <div class="ap-login-foot">
+        <a href="/" style="color:var(--ap-ink-soft);">← Back to Smart Agric</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function togglePass() {
+  const p = document.getElementById('password');
+  p.type = p.type === 'password' ? 'text' : 'password';
+}
+</script>
+</body>
+</html>

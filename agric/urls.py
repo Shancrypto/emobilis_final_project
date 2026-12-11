@@ -22,6 +22,9 @@ urlpatterns = [
     # Transport URLs
     path("transport/", include("agricapp.transport_urls")),
 
+    # Custom Smart Agric administration panel
+    path("admin-dashboard/", include("agricapp.admin_urls")),
+
     # Authentication URLs
     path(
         "api/auth/login/",

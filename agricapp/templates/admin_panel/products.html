@@ -1,0 +1,62 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Products — Smart Agric Admin{% endblock %}
+{% block page_title %}Product Management{% endblock %}
+{% block content %}
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>📦 All Agricultural Products</h3>
+    <form class="ap-toolbar" method="get">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search product, seller…">
+      <select name="category">
+        <option value="">All Categories</option>
+        {% for c in categories %}<option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select>
+      <select name="status">
+        <option value="">Any Status</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+        <option value="low_stock" {% if status == 'low_stock' %}selected{% endif %}>Low Stock</option>
+        <option value="sold_out" {% if status == 'sold_out' %}selected{% endif %}>Sold Out</option>
+        <option value="removed" {% if status == 'removed' %}selected{% endif %}>Removed</option>
+      </select>
+      <button class="ap-btn sm" type="submit">Filter</button>
+    </form>
+  </div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Image</th><th>Product</th><th>Seller</th><th>Category</th><th>Price/kg</th><th>Stock</th><th>Approval</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for p in page_obj %}
+        <tr>
+          <td>{% if p.image %}<img class="thumb" src="{{ p.image.url }}" alt="">{% else %}<div class="thumb"></div>{% endif %}</td>
+          <td><b>{{ p.name }}</b><br><span style="font-size:.75rem;color:var(--ap-ink-soft);">{{ p.location }}</span></td>
+          <td>{{ p.farmer.username }}</td>
+          <td>{{ p.category|default:"—" }}</td>
+          <td>KSh {{ p.price_per_kg }}</td>
+          <td>{{ p.quantity_kg }} {{ p.unit_of_measurement }}</td>
+          <td>{% if p.is_approved %}<span class="ap-badge b-good">Approved</span>{% else %}<span class="ap-badge b-warn">Unapproved</span>{% endif %}</td>
+          <td><span class="ap-badge {% if p.status == 'active' %}b-good{% elif p.status == 'low_stock' %}b-warn{% else %}b-bad{% endif %}">{{ p.get_status_display }}</span></td>
+          <td class="ap-actions-cell">
+            <a class="ap-btn sm outline" href="{% url 'adminpanel:product_edit' p.pk %}">Edit</a>
+            <form class="ap-inline-form" method="post" action="{% url 'adminpanel:product_toggle_approval' p.pk %}">{% csrf_token %}
+              <button class="ap-btn sm {% if p.is_approved %}warn{% else %}outline{% endif %}">{% if p.is_approved %}Unapprove{% else %}Approve{% endif %}</button>
+            </form>
+            {% if p.status != 'removed' %}
+            <form class="ap-inline-form" method="post" action="{% url 'adminpanel:product_set_status' p.pk %}" onsubmit="return confirm('Remove this product from the marketplace? Order history is preserved.')">{% csrf_token %}
+              <input type="hidden" name="status" value="removed">
+              <button class="ap-btn sm danger">Remove</button>
+            </form>
+            {% else %}
+            <form class="ap-inline-form" method="post" action="{% url 'adminpanel:product_set_status' p.pk %}">{% csrf_token %}
+              <input type="hidden" name="status" value="active">
+              <button class="ap-btn sm outline">Restore</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="9" class="ap-empty">No products found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include "admin_panel/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

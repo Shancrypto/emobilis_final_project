@@ -1,0 +1,38 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}{% if editing %}Edit{% else %}Add{% endif %} Library Image — Smart Agric Admin{% endblock %}
+{% block page_title %}{% if editing %}Edit Library Image{% else %}Add Library Image{% endif %}{% endblock %}
+{% block content %}
+<div class="ap-panel" style="max-width:720px;">
+  <div class="ap-panel-head"><h3>🖼️ {% if editing %}{{ editing.title }}{% else %}New Library Image{% endif %}</h3></div>
+  <div class="ap-panel-body">
+    {% if editing and editing.image %}<p><img src="{{ editing.image.url }}" alt="" style="max-width:240px;border-radius:10px;border:1px solid var(--ap-line);"></p>{% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="ap-grid-2">
+        <div class="ap-field"><label>Title *</label><input type="text" name="title" required value="{{ editing.title|default:'' }}" placeholder="e.g. Fresh Cabbage Head"></div>
+        <div class="ap-field"><label>Category</label>
+          <select name="category">
+            {% for val,label in categories %}<option value="{{ val }}" {% if editing and editing.category == val %}selected{% endif %}>{{ label }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      <div class="ap-field"><label>Keywords / Aliases</label>
+        <input type="text" name="keywords" value="{{ editing.keywords|default:'' }}" placeholder="e.g. cabbage, sukuma, mboga — comma separated">
+        <p style="font-size:.75rem;color:var(--ap-ink-soft);margin:4px 0 0;">Used to match farmer product names to this image.</p>
+      </div>
+      <div class="ap-field"><label>{% if editing %}Replace Image{% else %}Image File *{% endif %}</label>
+        <input type="file" name="image" {% if not editing %}required{% endif %} accept="image/*">
+      </div>
+      <div class="ap-grid-3">
+        <div class="ap-field"><label>Source</label><input type="text" name="source" value="{{ editing.source|default:'' }}" placeholder="e.g. Unsplash"></div>
+        <div class="ap-field"><label>License</label><input type="text" name="license_note" value="{{ editing.license_note|default:'' }}" placeholder="e.g. Unsplash License"></div>
+        <div class="ap-field"><label>Attribution</label><input type="text" name="attribution" value="{{ editing.attribution|default:'' }}" placeholder="Photographer name"></div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="ap-btn" type="submit">{% if editing %}Save Changes{% else %}Add to Library{% endif %}</button>
+        <a class="ap-btn outline" href="{% url 'adminpanel:image_library' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

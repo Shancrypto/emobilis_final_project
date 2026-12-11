@@ -12,6 +12,7 @@ from .models import (
     User,
     FarmerProfile,
     Product,
+    ProductImage,
     Order,
     OrderApprovalAudit,
     Payment,
@@ -31,6 +32,8 @@ from .models import (
     DeliveryUpdate,
     DriverReview,
     DriverEarning,
+    JobPosting,
+    JobApplication,
 )
 
 
@@ -121,6 +124,13 @@ class ProductAdmin(admin.ModelAdmin):
     )
     list_filter = ("status", "is_approved", "category", "unit_of_measurement")
     search_fields = ("name", "farmer__username", "category", "location")
+
+
+@admin.register(ProductImage)
+class ProductImageAdmin(admin.ModelAdmin):
+    list_display = ("title", "category", "is_active", "source", "created_at")
+    list_filter = ("category", "is_active")
+    search_fields = ("title", "keywords", "source", "attribution")
 
 
 @admin.register(Order)
@@ -432,3 +442,17 @@ class DriverEarningAdmin(admin.ModelAdmin):
     list_filter = ("payment_status", "created_at")
     search_fields = ("driver__user__username", "payment_reference")
     readonly_fields = ("created_at",)
+
+
+@admin.register(JobPosting)
+class JobPostingAdmin(admin.ModelAdmin):
+    list_display = ("title", "employer", "employer_type", "category", "location", "employment_type", "payment_amount", "status", "created_at")
+    list_filter = ("status", "category", "employment_type", "employer_type")
+    search_fields = ("title", "location", "employer__username")
+
+
+@admin.register(JobApplication)
+class JobApplicationAdmin(admin.ModelAdmin):
+    list_display = ("job", "applicant_name", "phone", "status", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("applicant_name", "phone", "job__title")

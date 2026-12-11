@@ -1,0 +1,34 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Buyers — Smart Agric Admin{% endblock %}
+{% block page_title %}Buyer Management{% endblock %}
+{% block content %}
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>🛒 Registered Buyers</h3>
+    <form class="ap-toolbar" method="get">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search…">
+      <button class="ap-btn sm" type="submit">Search</button>
+    </form>
+  </div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Buyer</th><th>Email</th><th>Phone</th><th>Category</th><th>County</th><th>Orders</th><th>Joined</th><th></th></tr></thead>
+      <tbody>
+      {% for u in page_obj %}
+        <tr>
+          <td><b>{{ u.username }}</b></td>
+          <td>{{ u.email|default:"—" }}</td>
+          <td>{{ u.phone|default:"—" }}</td>
+          <td>{{ u.buyer_profile.get_buyer_category_display|default:"Individual" }}</td>
+          <td>{{ u.buyer_profile.county|default:"—" }}</td>
+          <td>{{ u.orders_placed.count }}</td>
+          <td>{{ u.date_joined|date:"d M Y" }}</td>
+          <td class="ap-actions-cell"><a class="ap-btn sm outline" href="{% url 'adminpanel:user_detail' u.pk %}">View</a></td>
+        </tr>
+      {% empty %}<tr><td colspan="8" class="ap-empty">No buyers found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include "admin_panel/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

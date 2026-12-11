@@ -747,10 +747,19 @@ function enterApp(user) {
     }
 
 
-    document.getElementById('chipName').textContent =
+    const displayName =
         (user && user.username) ||
         (user && user.email) ||
         '—';
+    document.getElementById('chipName').textContent = displayName;
+
+    const avatarEl = document.getElementById('chipAvatar');
+    if (avatarEl) {
+        const nameStr = String(displayName).trim();
+        avatarEl.textContent = nameStr && nameStr !== '—'
+            ? nameStr.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase()
+            : '👤';
+    }
 
 
     document.getElementById('chipRole').textContent =
@@ -913,15 +922,33 @@ function statusPill(status) {
 }
 
 
+const PRODUCT_IMAGE_MAP = [
+    [/sukuma|sukuma\s*wiki|mrenda|collard/, 'sukuma.jpg'],
+    [/spinach|spinash|managu|terere|amaranth|nightshade/, 'spinach.jpg'],
+    [/kale/, 'kale.jpg'],
+    [/cabbage|lettuce|broccoli|cauliflower/, 'cabbage.jpg'],
+    [/maize|corn|mhogo|wheat|grain|paddy|rice/, 'maize.jpg'],
+    [/bean|pea|green\s*gram|ndengu|mbaazi/, 'beans.jpg'],
+    [/tomato/, 'tomatoes.jpg'],
+    [/onion|kitunguu/, 'onions.jpg'],
+    [/potato|viazi|irish/, 'potatoes.jpg'],
+    [/carrot|karoti/, 'carrots.jpg'],
+    [/capsicum|pepper|pilipili|ishowe/, 'capsicum.jpg'],
+    [/fruit|mango|orange|banana|avocado|pawpaw|passion|watermelon|melon/, 'fruits.jpg'],
+    [/vegetable|greens|mboga/, 'vegetables.jpg'],
+    [/hen|chicken|poultry|duck|turkey|egg/, 'chicken.jpg'],
+    [/goat|cow|dairy|milk|livestock|animal|rabbit/, '/static/images/about-field.jpg'],
+];
+
 function productThumb(product) {
     if (product.image) return product.image;
-    const category = (product.category || product.name || '').toLowerCase();
-    if (category.includes('tomato')) return 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=300&q=70';
-    if (category.includes('maize') || category.includes('grain')) return 'https://images.unsplash.com/photo-1551754655-cd27e38d2076?auto=format&fit=crop&w=300&q=70';
-    if (category.includes('onion')) return 'https://images.unsplash.com/photo-1508747703725-719777637510?auto=format&fit=crop&w=300&q=70';
-    if (category.includes('cabbage') || category.includes('vegetab')) return 'https://images.unsplash.com/photo-1597362925123-77861d3fbac7?auto=format&fit=crop&w=300&q=70';
-    if (category.includes('fruit')) return 'https://images.unsplash.com/photo-1519996529931-28324d5a630e?auto=format&fit=crop&w=300&q=70';
-    return 'https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=300&q=70';
+    const text = `${product.category || ''} ${product.name || ''}`.toLowerCase();
+    for (const [pattern, file] of PRODUCT_IMAGE_MAP) {
+        if (pattern.test(text)) {
+            return file.startsWith('/') ? file : `/static/images/products/${file}`;
+        }
+    }
+    return null; // caller renders a clean "no image" placeholder
 }
 
 
@@ -929,9 +956,13 @@ function listingCard(product, actionsHtml) {
     const verified = product.farmer_verified
         ? ' <span class="pill good">Verified</span>'
         : '';
+    const thumbUrl = productThumb(product);
+    const thumbHtml = thumbUrl
+        ? `<div class="thumb" style="background-image:url('${esc(thumbUrl)}')"></div>`
+        : `<div class="thumb lib-noimg"><span>🖼️</span><em>No product image available</em></div>`;
     return `
       <div class="listing-card">
-        <div class="thumb" style="background-image:url('${esc(productThumb(product))}')"></div>
+        ${thumbHtml}
         <div class="info">
           <h4>${esc(product.name)}${verified}</h4>
           <div class="price">${money(product.price_per_kg)} <small>/kg</small></div>
@@ -959,6 +990,10 @@ const VIEW_LOADERS = {
     compare: loadCompare,
     buyerorders: loadBuyerOrders,
     buyerpayments: loadBuyerPayments,
+    finddriver: loadFindDrivers,
+    postjob: initPostJobForm,
+    myjobs: loadMyJobs,
+    findajob: loadFindJobs,
     favorites: loadFavorites,
     weather: loadWeatherAlerts,
     messages: loadMessages,
@@ -1119,9 +1154,26 @@ async function loadSummary() {
 
     if (data.role === 'buyer') {
         setText('buyerOrderCount', data.my_orders);
+        setText('buyerPendingCount', data.pending_orders ?? 0);
+        setText('buyerPaidCount', data.paid_orders ?? 0);
+        setText('buyerApprovedCount', data.approved_orders ?? 0);
+        setText('buyerCompletedCount', data.completed_orders ?? 0);
+        setText('buyerCancelledCount', data.cancelled_orders ?? 0);
         setText('buyerFavCount', data.favorite_farmers);
         setText('buyerMsgCount', data.unread_messages);
         setText('homeBuyerOrders', data.my_orders);
+
+        const recBox = document.getElementById('buyerRecentPurchases');
+        if (recBox) {
+            const recent = data.recent_purchases || [];
+            recBox.innerHTML = recent.length
+                ? recent.map(o => `
+                    <div class="rec-item clickable" style="justify-content:space-between;" onclick="switchView('buyerorders')">
+                      <div><b>${esc(o.order_reference)}</b> · ${esc(o.product_name)} (${o.quantity_kg}kg)</div>
+                      <div><b>${money(o.grand_total)}</b> ${paymentPill(o.payment_status)}</div>
+                    </div>`).join('')
+                : emptyNote('No purchases yet.');
+        }
 
         const badge = document.getElementById('msgDot');
         if (badge) badge.style.display = data.unread_messages ? 'block' : 'none';
@@ -1129,6 +1181,19 @@ async function loadSummary() {
 
     if (data.role === 'farmer') {
         setText('farmerIncomeHome', money(data.total_income));
+        setText('farmerStatTotalProd', data.total_products ?? 0);
+        setText('farmerStatActiveProd', data.active_products ?? 0);
+        setText('farmerStatOutStock', data.out_of_stock_products ?? 0);
+        setText('farmerStatTotalOrders', data.total_orders ?? 0);
+        setText('farmerStatPendingOrders', data.pending_orders ?? 0);
+        setText('farmerStatPaidOrders', data.paid_orders ?? 0);
+        setText('farmerStatApprovedOrders', data.approved_orders ?? 0);
+        setText('farmerStatCompletedOrders', data.completed_orders ?? 0);
+        setText('farmerStatTotalSales', data.total_sales ?? 0);
+        setText('farmerStatRevenue', money(data.total_revenue ?? data.total_income ?? 0));
+        setText('farmerStatUnreadMsg', data.unread_messages ?? 0);
+        const badge = document.getElementById('msgDot');
+        if (badge) badge.style.display = data.unread_messages ? 'block' : 'none';
     }
 
     if (data.role === 'driver') {
@@ -1443,16 +1508,21 @@ function approvalPill(status) {
 
 
 function payActionButton(order) {
+    const btns = [];
     if (order.payment_status === 'paid') {
-        return `<button class="btn small outline" onclick="viewOrderReceipt(${order.id})">View Receipt</button>`;
+        btns.push(`<button class="btn small outline" onclick="viewOrderReceipt(${order.id})">Receipt</button>`);
+    } else if (order.status !== 'cancelled' && order.approval_status !== 'rejected') {
+        if (order.payment_status === 'pending') {
+            btns.push(`<button class="btn small outline" onclick="openPayModal(${order.id})">Retry / Check</button>`);
+        } else {
+            btns.push(`<button class="btn small gold" onclick="openPayModal(${order.id})">Pay M-Pesa</button>`);
+        }
     }
-    if (order.status === 'cancelled' || order.approval_status === 'rejected') {
-        return '<span class="muted">—</span>';
+    btns.push(`<button class="btn small outline" onclick="viewOrderDetails(${order.id})">Details</button>`);
+    if (order.payment_status !== 'paid' && order.status === 'pending') {
+        btns.push(`<button class="btn small danger" onclick="cancelBuyerOrder(${order.id})">Cancel</button>`);
     }
-    if (order.payment_status === 'pending') {
-        return `<div class="inline-actions"><span class="muted">⏳ Awaiting PIN</span><button class="btn small outline" onclick="openPayModal(${order.id})">Retry / Check</button></div>`;
-    }
-    return `<button class="btn small gold" onclick="openPayModal(${order.id})">Pay with M-Pesa</button>`;
+    return `<div class="inline-actions" style="flex-wrap:wrap;gap:4px;">${btns.join('')}</div>`;
 }
 
 
@@ -1486,21 +1556,6 @@ async function ensurePaymentConfig() {
 async function openPayModal(orderId) {
     const order = (appState.buyerOrders || []).find(o => o.id === orderId) || {};
     const phone = (appState.user && appState.user.phone) || '';
-    const config = await ensurePaymentConfig();
-
-    const simulateControls = config.mode === 'simulate'
-        ? `<div class="banner warn" style="margin-top:10px;font-weight:600;">
-             🧪 Sandbox Simulator Mode
-             <div style="margin-top:6px;">
-               <label style="font-size:0.78rem;">Test Outcome:</label>
-               <select id="simOutcome" class="select" style="margin-top:4px;">
-                 <option value="success">Successful Payment (PIN Confirmed)</option>
-                 <option value="cancelled">Cancelled by User (Code 1032)</option>
-                 <option value="failed">Failed Payment (Insufficient Funds)</option>
-               </select>
-             </div>
-           </div>`
-        : '';
 
     openModal({
         title: `M-Pesa Checkout — ${order.order_reference || 'ORD-' + orderId}`,
@@ -1512,10 +1567,6 @@ async function openPayModal(orderId) {
             </div>
             <label class="field-label">M-Pesa Phone Number</label>
             <input id="payPhone" class="input" type="tel" placeholder="0712345678 or 254712345678" value="${esc(phone)}">
-            <p class="meta" style="font-size:0.8rem;color:var(--ink-soft);margin-top:8px;">
-              Pay into the central Smart Agric account via M-Pesa STK Push.
-            </p>
-            ${simulateControls}
             <div id="payStatus" style="margin-top:12px;"></div>`,
         confirmText: 'Pay with M-Pesa',
         onConfirm: () => payOrder(orderId)
@@ -1723,53 +1774,141 @@ async function loadFavorites() {
 
 
 async function loadMessages() {
+    const listEl = document.getElementById('msgThreadsList');
+    if (!listEl) return;
 
-    const list = document.getElementById('messagesList');
-    if (!list) return;
+    const threads = unwrap(await apiFetch('/api/messages/conversations/'));
+    appState.conversations = threads;
 
-    const messages = unwrap(await apiFetch('/api/messages/'));
-    const me = appState.user || {};
-
-    appState.messages = messages;
-
-    const unread = messages.filter(m => !m.is_read && m.recipient === me.id).length;
+    const totalUnread = threads.reduce((sum, t) => sum + (t.unread_count || 0), 0);
     const badge = document.getElementById('msgDot');
+    if (badge) badge.style.display = totalUnread ? 'block' : 'none';
+    setText('buyerMsgCount', totalUnread);
+    setText('farmerStatUnreadMsg', totalUnread);
+    setText('driverUnreadMsgCount', totalUnread);
 
-    if (badge) badge.style.display = unread ? 'block' : 'none';
+    if (!threads.length) {
+        listEl.innerHTML = emptyNote('No conversations yet. Click “New Message” or “Contact Farmer” on a listing.');
+        const bodyEl = document.getElementById('msgThreadBody');
+        if (bodyEl) bodyEl.innerHTML = emptyNote('No messages yet.');
+        return;
+    }
 
-    list.innerHTML = messages.length
-        ? messages.map(m => {
-            const outgoing = m.sender === me.id;
-            return `
-              <div class="rec-item" style="align-items:flex-start;">
-                <span class="emoji">${outgoing ? '📤' : '📥'}</span>
-                <div style="flex:1;">
-                  <strong>${outgoing ? 'To' : 'From'} ${esc(outgoing ? m.recipient_name : m.sender_name)}</strong>
-                  <p style="margin:3px 0 0;font-size:0.84rem;color:var(--ink);font-weight:500;">${esc(m.body)}</p>
-                  <span style="font-size:0.72rem;color:var(--ink-soft);">${new Date(m.created_at).toLocaleString()}</span>
-                </div>
-                ${!outgoing && !m.is_read ? '<span class="pill warn">New</span>' : ''}
-                ${!outgoing ? `<button class="btn small outline" onclick="markMessageRead(${m.id}, this)">Mark read</button>` : ''}
-              </div>`;
-        }).join('')
-        : emptyNote('No messages yet. Use “Contact Farmer” on a listing to start a conversation.');
+    listEl.innerHTML = threads.map(t => {
+        const active = appState.activeThreadKey === t.thread_key;
+        const initials = (t.other_user_name || '?').slice(0, 2).toUpperCase();
+        const avatarHtml = t.other_user_avatar
+            ? `<img src="${esc(t.other_user_avatar)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover;">`
+            : `<div style="width:36px;height:36px;border-radius:50%;background:var(--leaf-700);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.8rem;">${esc(initials)}</div>`;
+        return `
+          <div onclick="openThread('${esc(t.thread_key)}')" style="cursor:pointer;padding:10px;border-radius:10px;margin-bottom:6px;display:flex;gap:10px;align-items:center;background:${active ? '#e6f3dc' : '#fff'};border:1px solid ${active ? 'var(--leaf-600)' : '#ece5d3'};">
+            ${avatarHtml}
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong style="font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.other_user_name)}</strong>
+                ${t.unread_count ? `<span class="pill warn">${t.unread_count}</span>` : ''}
+              </div>
+              <div style="font-size:0.72rem;color:var(--leaf-800);font-weight:600;">${esc(t.other_user_role)} · ${esc(t.context_label)}</div>
+              <div style="font-size:0.76rem;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.last_message)}</div>
+            </div>
+          </div>`;
+    }).join('');
 
-    setText('buyerMsgCount', unread);
+    const targetKey = appState.activeThreadKey && threads.some(t => t.thread_key === appState.activeThreadKey)
+        ? appState.activeThreadKey
+        : threads[0].thread_key;
+    openThread(targetKey, false);
 }
 
 
-async function markMessageRead(id, button) {
-    try {
-        await apiFetch(`/api/messages/${id}/`, {
-            method: 'PATCH',
-            body: JSON.stringify({ is_read: true })
-        });
-        if (button) button.remove();
-        loadMessages();
-        showToast('Message marked as read');
-    } catch (err) {
-        showToast('Could not update the message: ' + err.message);
+async function openThread(threadKey, markRead = true) {
+    appState.activeThreadKey = threadKey;
+    const thread = (appState.conversations || []).find(t => t.thread_key === threadKey);
+    if (!thread) return;
+
+    const header = document.getElementById('msgThreadHeader');
+    const bodyEl = document.getElementById('msgThreadBody');
+    const formEl = document.getElementById('msgReplyForm');
+    const me = appState.user || {};
+
+    if (header) {
+        header.innerHTML = `
+          <div>
+            <strong>${esc(thread.other_user_name)}</strong>
+            <span class="pill" style="margin-left:6px;">${esc(thread.other_user_role)}</span>
+            <div style="font-size:0.76rem;color:var(--ink-soft);">${esc(thread.context_label)}</div>
+          </div>
+          ${thread.unread_count ? `<button class="btn small outline" onclick="markActiveThreadRead()">Mark Read</button>` : ''}`;
     }
+
+    if (bodyEl) {
+        bodyEl.innerHTML = thread.messages.map(m => {
+            const mine = m.sender === me.id;
+            return `
+              <div style="align-self:${mine ? 'flex-end' : 'flex-start'};max-width:78%;background:${mine ? '#dcf2d0' : '#ffffff'};border:1px solid ${mine ? '#b6dba3' : '#e5ddc8'};padding:9px 12px;border-radius:12px;">
+                <div style="font-size:0.74rem;font-weight:700;color:var(--ink-soft);margin-bottom:3px;">${mine ? 'You' : esc(m.sender_name)}</div>
+                <div style="font-size:0.86rem;white-space:pre-wrap;">${esc(m.body)}</div>
+                <div style="font-size:0.68rem;color:var(--ink-soft);margin-top:4px;text-align:right;">${new Date(m.created_at).toLocaleString()}</div>
+              </div>`;
+        }).join('');
+        bodyEl.scrollTop = bodyEl.scrollHeight;
+    }
+
+    if (formEl) formEl.style.display = 'flex';
+
+    if (markRead && thread.unread_count > 0) {
+        await markActiveThreadRead();
+    }
+}
+
+
+async function markActiveThreadRead() {
+    const thread = (appState.conversations || []).find(t => t.thread_key === appState.activeThreadKey);
+    if (!thread) return;
+    try {
+        await apiFetch('/api/messages/mark-thread-read/', {
+            method: 'POST',
+            body: JSON.stringify({
+                other_user_id: thread.other_user_id,
+                product: thread.product,
+                job: thread.job,
+                transport_request: thread.transport_request,
+            }),
+        });
+        thread.unread_count = 0;
+        loadMessages();
+    } catch (err) {
+        console.warn(err);
+    }
+}
+
+
+async function sendThreadReply(event) {
+    event.preventDefault();
+    const input = document.getElementById('msgReplyInput');
+    const text = (input?.value || '').trim();
+    const thread = (appState.conversations || []).find(t => t.thread_key === appState.activeThreadKey);
+    if (!text || !thread) return false;
+
+    try {
+        await apiFetch('/api/messages/', {
+            method: 'POST',
+            body: JSON.stringify({
+                recipient: thread.other_user_id,
+                product: thread.product || null,
+                job: thread.job || null,
+                transport_request: thread.transport_request || null,
+                order: thread.order || null,
+                body: text,
+            }),
+        });
+        input.value = '';
+        await loadMessages();
+        showToast('Reply sent ✔');
+    } catch (err) {
+        showToast('Could not send reply: ' + err.message);
+    }
+    return false;
 }
 
 
@@ -1784,17 +1923,25 @@ async function loadMyProducts() {
 
     const body = table.querySelector('tbody');
     const products = unwrap(await apiFetch('/api/products/mine/'));
+    appState.myProducts = products;
 
     body.innerHTML = products.length
         ? products.map(p => `
             <tr>
-              <td>${esc(p.name)}</td>
+              <td><b>${esc(p.name)}</b><br><span class="muted" style="font-size:0.74rem;">${esc(p.category || 'Produce')}</span></td>
               <td>${money(p.price_per_kg)}</td>
-              <td>${p.quantity_kg}</td>
+              <td>${p.quantity_kg} kg</td>
               <td>${esc(p.location)}</td>
               <td>${statusPill(p.status)}</td>
+              <td>
+                <div class="inline-actions" style="gap:4px;flex-wrap:wrap;">
+                  <button class="btn small outline" onclick="openEditProductModal(${p.id})">Edit</button>
+                  <button class="btn small outline" onclick="toggleProductActiveStatus(${p.id}, '${esc(p.status)}')">${p.status === 'inactive' ? 'Activate' : 'Deactivate'}</button>
+                  <button class="btn small danger" onclick="deleteFarmerProduct(${p.id})">Delete</button>
+                </div>
+              </td>
             </tr>`).join('')
-        : '<tr><td colspan="5">You have not added any products yet — use the form below.</td></tr>';
+        : '<tr><td colspan="6">You have not added any products yet — use the form below.</td></tr>';
 }
 
 
@@ -1955,6 +2102,25 @@ async function loadAnalytics() {
     const data = await loadSalesChart('salesChart2', 'analyticsTotalIncome', 'analyticsBestSeller');
     setText('farmerIncomeHome', money(data.total_income));
     setText('farmerTopCropHome', data.top_crop || 'No sales yet');
+    setText('analyticsPendingPayCount', data.pending_payments_count ?? 0);
+    setText('analyticsPendingPayTotal', money(data.pending_payments_total ?? 0));
+    setText('analyticsCompletedCount', `${data.completed_orders_count ?? 0} completed deliveries`);
+
+    const bestBody = document.getElementById('analyticsBestProductsBody');
+    if (bestBody) {
+        const best = data.best_selling_products || [];
+        bestBody.innerHTML = best.length
+            ? best.map(b => `<tr><td>${esc(b.name)}</td><td>${b.units_sold} kg</td><td>${b.orders_count}</td><td><b>${money(b.revenue)}</b></td></tr>`).join('')
+            : '<tr><td colspan="4">No paid sales yet.</td></tr>';
+    }
+
+    const txBody = document.getElementById('analyticsRecentTxBody');
+    if (txBody) {
+        const txs = data.recent_transactions || [];
+        txBody.innerHTML = txs.length
+            ? txs.map(t => `<tr><td><b>${esc(t.order_reference)}</b></td><td>${esc(t.buyer_name)}</td><td>${esc(t.product_name)}</td><td><b>${money(t.amount)}</b></td><td>${approvalPill(t.approval_status)}</td></tr>`).join('')
+            : '<tr><td colspan="5">No paid transactions yet.</td></tr>';
+    }
 }
 
 
@@ -2137,17 +2303,26 @@ async function loadWeatherAlerts() {
 ============================================================ */
 
 function renderDriverSummary(data) {
-
+    setText('driverTotalReqCount', data.total_requests ?? 0);
+    setText('driverAcceptedCount', data.accepted_requests ?? 0);
     setText('driverActiveCount', data.active_jobs);
     setText('driverAvailableCount', data.available_jobs);
     setText('driverCompletedCount', data.completed_jobs);
+    setText('driverCancelledCount', data.cancelled_deliveries ?? 0);
     setText('driverEarningsCount', money(data.total_earnings));
+    setText('driverAvailStatus', data.is_available === false ? 'Unavailable' : 'Available');
+    setText('driverUnreadMsgCount', data.unread_messages ?? 0);
     setText('driverRatingCount', `${data.average_rating} ★`);
     setText('driverVehicleCount', (data.vehicles || []).length);
 
     setText('homeDriverActive', data.active_jobs);
     setText('homeDriverJobs', data.available_jobs);
     setText('homeDriverEarnings', Number(data.total_earnings || 0).toLocaleString('en-KE'));
+
+    const msgDot = document.getElementById('msgDot');
+    if (msgDot && data.unread_messages !== undefined) {
+        msgDot.style.display = data.unread_messages ? 'block' : 'none';
+    }
 
     const banner = document.getElementById('driverVerificationBanner');
 
@@ -2257,10 +2432,36 @@ async function loadDriverDeliveries() {
     const list = document.getElementById('driverActiveList');
     if (!list) return;
 
-    const data = appState.summary || await loadSummary();
+    const data = await loadSummary();
+    const active = data.active_deliveries || [];
 
-    list.innerHTML = (data.active_deliveries || []).length
-        ? data.active_deliveries.map(deliveryRecItem).join('')
+    list.innerHTML = active.length
+        ? active.map(t => {
+            const st = t.transport_status || 'accepted';
+            const nextMap = {
+                accepted: { next: 'picked_up', label: 'Mark Picked Up' },
+                driver_assigned: { next: 'picked_up', label: 'Mark Picked Up' },
+                pickup_confirmed: { next: 'picked_up', label: 'Mark Picked Up' },
+                picked_up: { next: 'in_transit', label: 'Mark In Transit' },
+                in_transit: { next: 'delivered', label: 'Mark Delivered' },
+                delivered: { next: 'completed', label: 'Complete Delivery' },
+            };
+            const nxt = nextMap[st];
+            return `
+              <div class="rec-item delivery-row" style="align-items:flex-start;">
+                <span class="emoji">🚚</span>
+                <div style="flex:1;">
+                  <div class="route"><b>${esc(t.pickup_town)} → ${esc(t.destination_town)}</b> ${statusPill(st)}</div>
+                  <div class="meta">Job #${t.id} · ${esc(t.product)} · ${esc(t.quantity_kg)}kg · ${money(t.fee)} · pickup ${esc(t.pickup_date)}</div>
+                  <div class="meta">Customer: ${esc(t.contact)} ${t.contact_phone ? `(${esc(t.contact_phone)})` : ''}</div>
+                  ${t.special_instructions ? `<div class="meta">Notes: ${esc(t.special_instructions)}</div>` : ''}
+                  <div class="inline-actions" style="margin-top:8px;gap:6px;flex-wrap:wrap;">
+                    ${nxt ? `<button class="btn small gold" onclick="updateDriverDeliveryStatus(${t.id}, '${nxt.next}', this)">${nxt.label}</button>` : ''}
+                    ${t.contact_user_id ? `<button class="btn small outline" onclick="openQuickMessageModal(${t.contact_user_id}, '${esc(t.contact)}', {transport_request:${t.id}})">✉️ Message Customer</button>` : ''}
+                  </div>
+                </div>
+              </div>`;
+        }).join('')
         : emptyNote('You have no active deliveries. Accept a job to start one.');
 }
 
@@ -2283,20 +2484,32 @@ async function loadDriverVehicles() {
     const body = document.getElementById('driverVehiclesBody');
     if (!body) return;
 
-    const data = appState.summary || await loadSummary();
-    const vehicles = data.vehicles || [];
+    const vehicles = unwrap(await apiFetch('/api/driver/vehicles/'));
+    appState.driverVehicles = vehicles;
 
     body.innerHTML = vehicles.length
         ? vehicles.map(v => `
             <tr>
-              <td>${esc(v.name)}</td>
-              <td>${esc(v.type)}</td>
-              <td>${Number(v.capacity_kg).toLocaleString()} kg</td>
-              <td>${v.insurance ? '<span class="pill good">Valid</span>' : '<span class="pill bad">Missing</span>'}</td>
-              <td>${v.inspected ? '<span class="pill good">Passed</span>' : '<span class="pill warn">Pending</span>'}</td>
-              <td>${v.availability === 'Available' ? '<span class="pill good">Available</span>' : `<span class="pill">${esc(v.availability)}</span>`}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  ${v.photo_url ? `<img src="${esc(v.photo_url)}" alt="" style="width:42px;height:32px;object-fit:cover;border-radius:6px;">` : ''}
+                  <div><b>${esc(v.make_model)}</b><br><code style="font-size:0.76rem;">${esc(v.registration_number)}</code> (${v.year})</div>
+                </div>
+              </td>
+              <td>${esc(v.vehicle_type_display || v.vehicle_type)}</td>
+              <td>${Number(v.max_capacity_kg).toLocaleString()} kg</td>
+              <td>${v.insurance_status ? '<span class="pill good">Valid</span>' : '<span class="pill bad">Missing</span>'}</td>
+              <td>${v.inspection_status ? '<span class="pill good">Passed</span>' : '<span class="pill warn">Pending</span>'}</td>
+              <td>${v.availability_status === 'available' ? '<span class="pill good">Available</span>' : `<span class="pill warn">${esc(v.availability_display || v.availability_status)}</span>`}</td>
+              <td>
+                <div class="inline-actions" style="gap:4px;flex-wrap:wrap;">
+                  <button class="btn small outline" onclick="openVehicleModal(${v.id})">Edit</button>
+                  <button class="btn small outline" onclick="toggleVehicleAvailability(${v.id}, '${esc(v.availability_status)}')">${v.availability_status === 'available' ? 'Set Unavailable' : 'Set Available'}</button>
+                  <button class="btn small danger" onclick="deleteDriverVehicle(${v.id})">Delete</button>
+                </div>
+              </td>
             </tr>`).join('')
-        : '<tr><td colspan="6">No vehicles registered yet. Add one from your driver profile.</td></tr>';
+        : '<tr><td colspan="7">No vehicles registered yet. Click “+ Add Vehicle” above to add your first vehicle.</td></tr>';
 }
 
 
@@ -2356,24 +2569,43 @@ async function loadDriverReviews() {
 
 
 async function loadDriverProfile() {
+    try {
+        const p = await apiFetch('/api/driver/profile/');
+        appState.driverProfile = p;
+        setText('drvName', p.full_name);
+        setText('drvStatus', (p.verification_status || '').replace(/_/g, ' '));
+        setText('drvCounty', p.county || '—');
+        setText('drvTown', p.town || '—');
+        setText('drvClass', p.driving_license_class || '—');
+        setText('drvExperience', `${p.experience_years || 0} years`);
+        setText('drvAreas', p.areas_served || '—');
 
-    const data = appState.summary || await loadSummary();
+        const toggleBtn = document.getElementById('drvAvailToggleBtn');
+        if (toggleBtn) {
+            toggleBtn.textContent = p.is_available ? '🟢 Available (Click to Set Unavailable)' : '🔴 Unavailable (Click to Set Available)';
+        }
 
-    if (data.role !== 'driver') return;
+        const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+        setVal('drvEditFirstName', p.first_name);
+        setVal('drvEditLastName', p.last_name);
+        setVal('drvEditPhone', p.phone);
+        setVal('drvEditCounty', p.county);
+        setVal('drvEditTown', p.town);
+        setVal('drvEditClass', p.driving_license_class);
+        setVal('drvEditExp', p.experience_years);
+        setVal('drvEditAreas', p.areas_served);
+        setVal('drvEditAvailable', p.is_available ? 'true' : 'false');
 
-    setText('drvName', data.display_name);
-    setText('drvStatus', (data.verification_status || '').replace(/_/g, ' '));
-    setText('drvCounty', data.county || '—');
-    setText('drvTown', data.town || '—');
-    setText('drvClass', data.license_class || '—');
-    setText('drvExperience', `${data.experience_years} years`);
-    setText('drvAreas', data.areas_served || '—');
-
-    const docs = document.getElementById('driverDocsList');
-
-    if (docs) {
-        docs.innerHTML = `
-          <div class="rec-item">📄 Update your licence, logbook and insurance with the Smart Agric team so farmers and buyers can trust you. Your profile is used across every delivery.</div>`;
+        const docs = document.getElementById('driverDocsList');
+        if (docs) {
+            docs.innerHTML = `
+              <div class="rec-item" style="justify-content:space-between;">
+                <span>🪪 Driving Licence No: <b>${esc(p.driving_license_number || '—')}</b></span>
+                ${p.driving_license_photo_url ? `<a href="${esc(p.driving_license_photo_url)}" target="_blank" class="btn small outline">View Licence Photo</a>` : '<span class="muted">No licence photo uploaded</span>'}
+              </div>`;
+        }
+    } catch (err) {
+        console.warn('Could not load driver profile:', err);
     }
 }
 
@@ -2889,21 +3121,6 @@ async function renderCart() {
 
     summaryBox.style.display = 'grid';
 
-    const config = await ensurePaymentConfig();
-    const simBox = document.getElementById('checkoutSimControls');
-    if (simBox) {
-        simBox.innerHTML = config.mode === 'simulate'
-            ? `<div class="banner warn" style="font-weight:600;">
-                 🧪 Sandbox Simulator Mode:
-                 <select id="checkoutSimOutcome" class="select" style="margin-top:6px;">
-                   <option value="success">Successful Payment (PIN Confirmed)</option>
-                   <option value="cancelled">Cancelled by User (Code 1032)</option>
-                   <option value="failed">Failed Payment (Insufficient Funds)</option>
-                 </select>
-               </div>`
-            : '';
-    }
-
     try {
         const quote = await apiFetch('/api/orders/quote/', {
             method: 'POST',
@@ -3050,10 +3267,10 @@ async function openNotificationsModal() {
         openModal({
             title: '🔔 Notifications',
             body: items.length
-                ? `<div class="rec-list" style="max-height:320px;overflow:auto;">
+                ? `<div class="rec-list" style="max-height:340px;overflow:auto;">
                     ${items.map(n => `
-                      <div class="rec-item" style="align-items:flex-start;${n.is_read ? '' : 'border-color:var(--leaf-600);background:#eef7f0;'}">
-                        <span class="emoji">${n.notification_type === 'order_approved' ? '✅' : n.notification_type === 'order_rejected' ? '❌' : '💳'}</span>
+                      <div class="rec-item clickable" onclick="handleNotificationClick(${n.id}, '${esc(n.link_view || '')}')" style="align-items:flex-start;${n.is_read ? '' : 'border-color:var(--leaf-600);background:#eef7f0;'}">
+                        <span class="emoji">${n.notification_type === 'order_approved' ? '✅' : n.notification_type === 'order_rejected' ? '❌' : n.notification_type === 'new_message' ? '✉️' : n.notification_type?.includes('job') ? '💼' : n.notification_type?.includes('delivery') ? '🚚' : '💳'}</span>
                         <div style="flex:1;">
                           <div style="font-size:0.84rem;font-weight:${n.is_read ? '500' : '700'};">${esc(n.message)}</div>
                           <div class="muted" style="font-size:0.72rem;margin-top:4px;">${new Date(n.created_at).toLocaleString()}</div>
@@ -3073,6 +3290,18 @@ async function openNotificationsModal() {
     } catch (err) {
         showToast('Could not load notifications: ' + err.message);
     }
+}
+
+
+async function handleNotificationClick(notifId, linkView) {
+    try {
+        await apiFetch(`/api/notifications/${notifId}/read/`, { method: 'POST' });
+    } catch (err) { /* ignore */ }
+    closeModal();
+    if (linkView) {
+        switchView(linkView);
+    }
+    loadSummary();
 }
 
 
@@ -3130,6 +3359,138 @@ async function sendContactMessage() {
 
 
 /* ============================================================
+   PRODUCT IMAGE LIBRARY PICKER
+============================================================ */
+
+const LIB_CATEGORY_LABELS = {
+    grains: 'Grains & Cereals',
+    vegetables: 'Vegetables',
+    fruits: 'Fruits',
+    legumes: 'Legumes & Pulses',
+    tubers: 'Tubers & Roots',
+    herbs: 'Herbs & Spices',
+    livestock: 'Livestock & Animal Products',
+    supplies: 'Farm Supplies',
+    other: 'Other'
+};
+let libImages = null;
+let libCategory = 'all';
+let libSelectedId = null;
+
+async function ensureLibraryImages() {
+    if (libImages) return libImages;
+    libImages = await apiFetch('/api/product-images/').catch(() => []);
+    return libImages;
+}
+
+function libFilteredImages() {
+    const term = (document.getElementById('libSearch')?.value || '').toLowerCase().trim();
+    return (libImages || []).filter(img => {
+        if (libCategory !== 'all' && img.category !== libCategory) return false;
+        if (!term) return true;
+        return `${img.title} ${img.keywords}`.toLowerCase().includes(term);
+    });
+}
+
+function renderLibCats() {
+    const cats = [...new Set((libImages || []).map(i => i.category))];
+    const el = document.getElementById('libCats');
+    if (!el) return;
+    el.innerHTML =
+        `<button type="button" class="lib-cat ${libCategory === 'all' ? 'active' : ''}" onclick="setLibCategory('all')">All (${(libImages || []).length})</button>` +
+        cats.map(c =>
+            `<button type="button" class="lib-cat ${libCategory === c ? 'active' : ''}" onclick="setLibCategory('${c}')">${esc(LIB_CATEGORY_LABELS[c] || c)} (${(libImages || []).filter(i => i.category === c).length})</button>`
+        ).join('');
+}
+
+function setLibCategory(cat) {
+    libCategory = cat;
+    renderLibCats();
+    renderLibGrid();
+}
+
+function renderLibGrid() {
+    const grid = document.getElementById('libGrid');
+    if (!grid) return;
+    const items = libFilteredImages();
+    grid.innerHTML = items.length ? items.map(img => `
+        <div class="lib-item ${libSelectedId === img.id ? 'selected' : ''}" onclick="selectLibImage(${img.id})" title="${esc(img.title)}">
+            <img src="${esc(img.image_url)}" alt="${esc(img.title)}" loading="lazy">
+            <div class="lib-item-name">${esc(img.title)}</div>
+        </div>`).join('')
+        : `<div class="lib-empty">No library images match — try another search or upload your own photo.</div>`;
+}
+
+function selectLibImage(id) {
+    libSelectedId = id;
+    renderLibGrid();
+    const img = (libImages || []).find(i => i.id === id);
+    const prev = document.getElementById('libPreview');
+    if (prev && img) {
+        prev.innerHTML = `
+            <img src="${esc(img.image_url)}" alt="" style="max-width:160px;border-radius:10px;border:2px solid var(--leaf-600);">
+            <div style="font-size:0.8rem;font-weight:600;margin-top:6px;">${esc(img.title)}</div>
+            <div style="font-size:0.72rem;color:var(--ink-soft);">${esc(LIB_CATEGORY_LABELS[img.category] || img.category)}</div>`;
+        prev.style.display = 'block';
+    }
+}
+
+async function openImagePicker() {
+    await ensureLibraryImages();
+    // Pre-filter by whatever the farmer typed as product name / category
+    const nameTerm = (document.getElementById('npName')?.value || document.getElementById('npCategory')?.value || '').toLowerCase();
+    libCategory = 'all';
+    libSelectedId = null;
+    openModal({
+        title: '🖼️ Choose Product Image',
+        body: `
+          <div class="lib-picker">
+            <div class="lib-side">
+              <input id="libSearch" class="lib-search" type="text" placeholder="Search e.g. cabbage, sukuma, maize…" value="${esc(nameTerm)}" oninput="renderLibGrid()">
+              <div class="lib-cats" id="libCats"></div>
+            </div>
+            <div class="lib-main">
+              <div class="lib-grid" id="libGrid"></div>
+              <div class="lib-preview" id="libPreview" style="display:none;"></div>
+            </div>
+          </div>`,
+        confirmText: 'Use Selected Image',
+        onConfirm: applyLibImage
+    });
+    renderLibCats();
+    renderLibGrid();
+}
+
+function applyLibImage() {
+    const img = (libImages || []).find(i => i.id === libSelectedId);
+    if (!img) { showToast('Pick an image first, or upload your own photo.'); return; }
+    document.getElementById('npLibraryImage').value = img.id;
+    document.getElementById('npImagePreviewImg').src = img.image_url;
+    document.getElementById('npImagePreviewLabel').textContent = `Library: ${img.title}`;
+    document.getElementById('npImagePreview').style.display = 'block';
+    closeModal();
+    showToast(`Image "${img.title}" selected ✔`);
+}
+
+function previewNpImage(input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    document.getElementById('npLibraryImage').value = '';
+    document.getElementById('npImagePreviewImg').src = url;
+    document.getElementById('npImagePreviewLabel').textContent = `Your upload: ${file.name}`;
+    document.getElementById('npImagePreview').style.display = 'block';
+}
+
+function clearProductImage() {
+    document.getElementById('npLibraryImage').value = '';
+    const f = document.getElementById('npImage');
+    if (f) f.value = '';
+    const p = document.getElementById('npImagePreview');
+    if (p) p.style.display = 'none';
+}
+
+/* ============================================================
    FARMER: ADD PRODUCT
 ============================================================ */
 
@@ -3148,19 +3509,23 @@ async function addProduct(event) {
     }
 
     try {
-        await apiFetch('/api/products/', {
-            method: 'POST',
-            body: JSON.stringify({
-                name,
-                category: (document.getElementById('npCategory')?.value || '').trim(),
-                description: (document.getElementById('npDesc')?.value || '').trim(),
-                price_per_kg: price,
-                quantity_kg: quantity,
-                location
-            })
-        });
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('category', (document.getElementById('npCategory')?.value || '').trim());
+        formData.append('description', (document.getElementById('npDesc')?.value || '').trim());
+        formData.append('price_per_kg', price);
+        formData.append('quantity_kg', quantity);
+        formData.append('location', location);
+        const libId = (document.getElementById('npLibraryImage')?.value || '').trim();
+        if (libId) formData.append('library_image', libId);
+        const fileInput = document.getElementById('npImage');
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+            formData.append('image', fileInput.files[0]);
+        }
+        await apiFetch('/api/products/', { method: 'POST', body: formData });
 
         document.getElementById('addProductForm').reset();
+        clearProductImage();
         showToast(`${name} listed on the marketplace ✔`);
 
         await loadMyProducts();
@@ -3372,4 +3737,782 @@ function handleNewsletterSubscribe(e) {
     }
 
     return false;
+}
+
+
+/* ============================================================
+   FARMER PRODUCT EDIT / TOGGLE / DELETE
+============================================================ */
+function openEditProductModal(productId) {
+    const p = (appState.myProducts || []).find(item => item.id === productId);
+    if (!p) return;
+    openModal({
+        title: `Edit Product — ${p.name}`,
+        body: `
+          <div class="form-grid">
+            <div><label>Product Name</label><input id="epName" class="input" value="${esc(p.name)}"></div>
+            <div><label>Category</label><input id="epCategory" class="input" value="${esc(p.category || '')}"></div>
+            <div><label>Price (KSh/kg)</label><input id="epPrice" class="input" type="number" min="0" step="0.01" value="${esc(p.price_per_kg)}"></div>
+            <div><label>Quantity (kg)</label><input id="epQty" class="input" type="number" min="0" value="${esc(p.quantity_kg)}"></div>
+            <div><label>Location</label><input id="epLoc" class="input" value="${esc(p.location)}"></div>
+            <div><label>Status</label>
+              <select id="epStatus" class="select">
+                <option value="active" ${p.status === 'active' ? 'selected' : ''}>Active</option>
+                <option value="low_stock" ${p.status === 'low_stock' ? 'selected' : ''}>Low Stock</option>
+                <option value="sold_out" ${p.status === 'sold_out' ? 'selected' : ''}>Sold Out</option>
+                <option value="inactive" ${p.status === 'inactive' ? 'selected' : ''}>Inactive</option>
+              </select>
+            </div>
+            <div style="grid-column:1/-1;"><label>Description</label><textarea id="epDesc" class="input" rows="2">${esc(p.description || '')}</textarea></div>
+            <div style="grid-column:1/-1;"><label>Replace Image (optional)</label><input id="epImage" type="file" accept="image/*"></div>
+          </div>`,
+        confirmText: 'Save Changes',
+        onConfirm: async () => {
+            const fd = new FormData();
+            fd.append('name', document.getElementById('epName').value.trim());
+            fd.append('category', document.getElementById('epCategory').value.trim());
+            fd.append('price_per_kg', document.getElementById('epPrice').value);
+            fd.append('quantity_kg', document.getElementById('epQty').value);
+            fd.append('location', document.getElementById('epLoc').value.trim());
+            fd.append('status', document.getElementById('epStatus').value);
+            fd.append('description', document.getElementById('epDesc').value.trim());
+            const img = document.getElementById('epImage')?.files?.[0];
+            if (img) fd.append('image', img);
+
+            const token = localStorage.getItem('agric_access');
+            const res = await fetch(`/api/products/${productId}/`, {
+                method: 'PATCH',
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+                body: fd,
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || 'Could not update product');
+            }
+            closeModal();
+            showToast('Product updated ✔');
+            await Promise.all([loadMyProducts(), loadProducts(), loadSummary()]);
+        }
+    });
+}
+
+
+async function toggleProductActiveStatus(productId, currentStatus) {
+    const nextStatus = currentStatus === 'inactive' ? 'active' : 'inactive';
+    try {
+        await apiFetch(`/api/products/${productId}/`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: nextStatus }),
+        });
+        showToast(`Product ${nextStatus === 'active' ? 'activated' : 'deactivated'} ✔`);
+        await Promise.all([loadMyProducts(), loadProducts(), loadSummary()]);
+    } catch (err) {
+        showToast('Could not update product: ' + err.message);
+    }
+}
+
+
+async function deleteFarmerProduct(productId) {
+    if (!confirm('Delete this product listing? This cannot be undone.')) return;
+    try {
+        await apiFetch(`/api/products/${productId}/`, { method: 'DELETE' });
+        showToast('Product deleted ✔');
+        await Promise.all([loadMyProducts(), loadProducts(), loadSummary()]);
+    } catch (err) {
+        showToast('Could not delete product: ' + err.message);
+    }
+}
+
+
+/* ============================================================
+   BUYER ORDER DETAILS & CANCEL + QUICK MESSAGING
+============================================================ */
+function viewOrderDetails(orderId) {
+    const o = (appState.buyerOrders || []).find(item => item.id === orderId);
+    if (!o) return;
+    openModal({
+        title: `Order Details — ${o.order_reference || 'ORD-' + o.id}`,
+        body: `
+          <div class="rec-list">
+            <div class="rec-item" style="justify-content:space-between;"><span>Product</span><b>${esc(o.product_name)} (${o.quantity_kg}kg)</b></div>
+            <div class="rec-item" style="justify-content:space-between;"><span>Seller</span><b>${esc(o.farmer_name)}</b></div>
+            <div class="rec-item" style="justify-content:space-between;"><span>Product Subtotal</span><b>${money(o.total_price)}</b></div>
+            <div class="rec-item" style="justify-content:space-between;"><span>Delivery Fee</span><b>${money(o.delivery_fee)}</b></div>
+            <div class="rec-item" style="justify-content:space-between;"><span>Grand Total</span><b>${money(o.grand_total)}</b></div>
+            <div class="rec-item" style="justify-content:space-between;"><span>Delivery Address</span><b>${esc(o.delivery_address || '—')}</b></div>
+            <div class="rec-item" style="justify-content:space-between;"><span>Payment Status</span>${paymentPill(o.payment_status)}</div>
+            <div class="rec-item" style="justify-content:space-between;"><span>Admin Approval</span>${approvalPill(o.approval_status)}</div>
+            <div class="rec-item" style="justify-content:space-between;"><span>Delivery Status</span>${statusPill(o.status)}</div>
+          </div>`,
+        confirmText: 'Find Driver for Order',
+        onConfirm: () => {
+            closeModal();
+            switchView('finddriver');
+        }
+    });
+}
+
+
+async function cancelBuyerOrder(orderId) {
+    if (!confirm(`Cancel Order #ORD-${orderId}?`)) return;
+    try {
+        await apiFetch(`/api/orders/${orderId}/cancel/`, { method: 'POST' });
+        showToast('Order cancelled ✔');
+        await Promise.all([loadBuyerOrders(), loadSummary(), loadProducts()]);
+    } catch (err) {
+        showToast('Could not cancel order: ' + err.message);
+    }
+}
+
+
+function openQuickMessageModal(recipientId, recipientName, ctx = {}) {
+    openModal({
+        title: `Message ${recipientName || 'User'}`,
+        body: `
+          <label class="field-label">Message</label>
+          <textarea id="quickMsgBody" class="input" rows="3" placeholder="Write your message…"></textarea>`,
+        confirmText: 'Send Message',
+        onConfirm: async () => {
+            const body = (document.getElementById('quickMsgBody')?.value || '').trim();
+            if (!body) throw new Error('Please enter a message.');
+            await apiFetch('/api/messages/', {
+                method: 'POST',
+                body: JSON.stringify({
+                    recipient: recipientId,
+                    product: ctx.product || null,
+                    job: ctx.job || null,
+                    transport_request: ctx.transport_request || null,
+                    order: ctx.order || null,
+                    body,
+                }),
+            });
+            closeModal();
+            showToast('Message sent ✔');
+            if (document.getElementById('view-messages')?.classList.contains('active')) {
+                loadMessages();
+            }
+        }
+    });
+}
+
+
+function openNewMessageModal() {
+    openModal({
+        title: '✉️ Start a New Conversation',
+        body: `
+          <p class="muted" style="margin-bottom:8px;">Enter the recipient user ID or use “Contact Farmer” on any product, “Message Customer” on a delivery, or “Message Applicant” on a job.</p>
+          <label class="field-label">Recipient User ID</label>
+          <input id="nmRecipientId" class="input" type="number" min="1" placeholder="e.g. 2">
+          <label class="field-label">Message</label>
+          <textarea id="nmBody" class="input" rows="3" placeholder="Write your message…"></textarea>`,
+        confirmText: 'Send Message',
+        onConfirm: async () => {
+            const recipient = Number(document.getElementById('nmRecipientId')?.value);
+            const body = (document.getElementById('nmBody')?.value || '').trim();
+            if (!recipient || !body) throw new Error('Recipient ID and message are required.');
+            await apiFetch('/api/messages/', {
+                method: 'POST',
+                body: JSON.stringify({ recipient, body }),
+            });
+            closeModal();
+            showToast('Message sent ✔');
+            loadMessages();
+        }
+    });
+}
+
+
+/* ============================================================
+   BUYER: FIND A DRIVER & TRANSPORT REQUESTS
+============================================================ */
+async function loadFindDrivers() {
+    const grid = document.getElementById('findDriversGrid');
+    const trBody = document.getElementById('buyerTransportBody');
+    const loc = (document.getElementById('driverSearchLoc')?.value || '').trim();
+    const vtype = (document.getElementById('driverFilterVehicle')?.value || '').trim();
+
+    if (grid) {
+        const qs = new URLSearchParams();
+        if (loc) qs.set('location', loc);
+        if (vtype) qs.set('vehicle_type', vtype);
+        try {
+            const drivers = unwrap(await apiFetch('/api/drivers/' + (qs.toString() ? `?${qs}` : '')));
+            appState.verifiedDrivers = drivers;
+            grid.innerHTML = drivers.length
+                ? drivers.map(d => {
+                    const vList = (d.vehicles || []).map(v => `${esc(v.vehicle_type_display || v.vehicle_type)} (${v.max_capacity_kg}kg)`).join(', ') || 'No available vehicles listed';
+                    const firstVehicleId = d.vehicles && d.vehicles[0] ? d.vehicles[0].id : null;
+                    return `
+                      <div class="card">
+                        <div class="card-body">
+                          <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <strong>🚚 ${esc(d.full_name)}</strong>
+                            <span class="pill good">Verified</span>
+                          </div>
+                          <div class="meta" style="margin-top:6px;">📍 ${esc(d.town)}, ${esc(d.county)} · ⭐ ${esc(d.average_rating)}</div>
+                          <div class="meta">🛣️ Routes: ${esc(d.areas_served)}</div>
+                          <div class="meta">🚛 Vehicles: ${vList}</div>
+                          <div style="margin-top:10px;">
+                            <button class="btn small gold block" onclick="openRequestDeliveryModal(${d.id}, ${firstVehicleId || 'null'})">Request This Driver</button>
+                          </div>
+                        </div>
+                      </div>`;
+                }).join('')
+                : emptyNote('No verified available drivers match your search right now.');
+        } catch (err) {
+            grid.innerHTML = emptyNote('Could not load drivers: ' + err.message);
+        }
+    }
+
+    if (trBody) {
+        try {
+            const reqs = unwrap(await apiFetch('/api/transport-requests/'));
+            trBody.innerHTML = reqs.length
+                ? reqs.map(r => `
+                    <tr>
+                      <td><b>#${r.id}</b> · ${esc(r.product_name)}</td>
+                      <td>${esc(r.pickup_town)} → ${esc(r.destination_town)}</td>
+                      <td>${r.quantity_kg} kg</td>
+                      <td>${money(r.proposed_transport_fee)}</td>
+                      <td>${esc(r.driver_name || 'Open to Drivers')}${r.vehicle_label ? `<br><span class="muted">${esc(r.vehicle_label)}</span>` : ''}</td>
+                      <td>${statusPill(r.transport_status)}</td>
+                      <td>${['pending', 'driver_requested'].includes(r.transport_status) ? `<button class="btn small danger" onclick="cancelTransportRequest(${r.id})">Cancel</button>` : '—'}</td>
+                    </tr>`).join('')
+                : '<tr><td colspan="7">No delivery requests yet.</td></tr>';
+        } catch (err) {
+            trBody.innerHTML = '<tr><td colspan="7">Could not load delivery requests.</td></tr>';
+        }
+    }
+}
+
+
+function openRequestDeliveryModal(driverId = null, vehicleId = null) {
+    const orders = (appState.buyerOrders || []).filter(o => o.status !== 'cancelled');
+    const orderOptions = '<option value="">Custom Produce (not linked to an order)</option>' +
+        orders.map(o => `<option value="${o.id}">${esc(o.order_reference || 'ORD-' + o.id)} — ${esc(o.product_name)} (${o.quantity_kg}kg)</option>`).join('');
+
+    openModal({
+        title: '🚚 Request Delivery',
+        body: `
+          <div class="form-grid">
+            <div style="grid-column:1/-1;"><label>Order (optional)</label><select id="rdOrder" class="select">${orderOptions}</select></div>
+            <div><label>Produce / Cargo</label><input id="rdCargo" class="input" placeholder="e.g. 50kg Tomatoes"></div>
+            <div><label>Weight (kg)</label><input id="rdWeight" class="input" type="number" min="1" value="50"></div>
+            <div><label>Pickup Location *</label><input id="rdPickup" class="input" placeholder="e.g. Kiambu Farm"></div>
+            <div><label>Delivery Destination *</label><input id="rdDest" class="input" placeholder="e.g. Westlands, Nairobi"></div>
+            <div><label>Delivery Fee (KSh) *</label><input id="rdFee" class="input" type="number" min="50" value="500"></div>
+            <div><label>Pickup Date</label><input id="rdDate" class="input" type="date"></div>
+            <div style="grid-column:1/-1;"><label>Special Instructions</label><textarea id="rdNotes" class="input" rows="2" placeholder="Fragile produce, call on arrival…"></textarea></div>
+          </div>`,
+        confirmText: 'Submit Delivery Request',
+        onConfirm: async () => {
+            const payload = {
+                order: document.getElementById('rdOrder').value || null,
+                cargo_description: document.getElementById('rdCargo').value.trim(),
+                quantity_kg: Number(document.getElementById('rdWeight').value || 10),
+                pickup_location: document.getElementById('rdPickup').value.trim(),
+                destination: document.getElementById('rdDest').value.trim(),
+                proposed_transport_fee: Number(document.getElementById('rdFee').value || 250),
+                preferred_pickup_date: document.getElementById('rdDate').value || undefined,
+                special_instructions: document.getElementById('rdNotes').value.trim(),
+                preferred_driver: driverId || null,
+                preferred_vehicle: vehicleId || null,
+            };
+            await apiFetch('/api/transport-requests/', {
+                method: 'POST',
+                body: JSON.stringify(payload),
+            });
+            closeModal();
+            showToast('Delivery request submitted ✔');
+            loadFindDrivers();
+        }
+    });
+}
+
+
+async function cancelTransportRequest(id) {
+    if (!confirm('Cancel this delivery request?')) return;
+    try {
+        await apiFetch(`/api/transport-requests/${id}/cancel/`, { method: 'POST' });
+        showToast('Delivery request cancelled ✔');
+        loadFindDrivers();
+    } catch (err) {
+        showToast('Could not cancel request: ' + err.message);
+    }
+}
+
+
+/* ============================================================
+   DRIVER: VEHICLES CRUD, DELIVERY STATUS, PROFILE & AVAILABILITY
+============================================================ */
+function openVehicleModal(vehicleId = null) {
+    const v = vehicleId ? (appState.driverVehicles || []).find(item => item.id === vehicleId) : null;
+    openModal({
+        title: v ? `Edit Vehicle — ${v.registration_number}` : '🚛 Add New Vehicle',
+        body: `
+          <div class="form-grid">
+            <div><label>Registration Number *</label><input id="vhReg" class="input" placeholder="e.g. KDA 123A" value="${esc(v ? v.registration_number : '')}"></div>
+            <div><label>Vehicle Type *</label>
+              <select id="vhType" class="select">
+                <option value="motorcycle" ${v?.vehicle_type === 'motorcycle' ? 'selected' : ''}>Motorcycle</option>
+                <option value="tuktuk" ${v?.vehicle_type === 'tuktuk' ? 'selected' : ''}>Tuk-tuk</option>
+                <option value="pickup" ${v?.vehicle_type === 'pickup' ? 'selected' : ''}>Pickup</option>
+                <option value="van" ${v?.vehicle_type === 'van' ? 'selected' : ''}>Van</option>
+                <option value="small_truck" ${v?.vehicle_type === 'small_truck' ? 'selected' : ''}>Small Truck</option>
+                <option value="medium_truck" ${v?.vehicle_type === 'medium_truck' ? 'selected' : ''}>Medium Truck</option>
+                <option value="large_truck" ${v?.vehicle_type === 'large_truck' ? 'selected' : ''}>Large Truck</option>
+              </select>
+            </div>
+            <div><label>Make &amp; Model *</label><input id="vhModel" class="input" placeholder="e.g. Toyota Hilux" value="${esc(v ? v.make_model : '')}"></div>
+            <div><label>Year *</label><input id="vhYear" class="input" type="number" min="1970" max="2030" value="${esc(v ? v.year : new Date().getFullYear())}"></div>
+            <div><label>Carrying Capacity (kg) *</label><input id="vhCap" class="input" type="number" min="10" value="${esc(v ? v.max_capacity_kg : 1000)}"></div>
+            <div><label>Availability</label>
+              <select id="vhAvail" class="select">
+                <option value="available" ${v?.availability_status === 'available' ? 'selected' : ''}>Available</option>
+                <option value="in_use" ${v?.availability_status === 'in_use' ? 'selected' : ''}>In Use</option>
+                <option value="maintenance" ${v?.availability_status === 'maintenance' ? 'selected' : ''}>Under Maintenance</option>
+                <option value="unavailable" ${v?.availability_status === 'unavailable' ? 'selected' : ''}>Unavailable</option>
+              </select>
+            </div>
+            <div><label><input id="vhIns" type="checkbox" ${v?.insurance_status ? 'checked' : ''}> Insured</label></div>
+            <div><label><input id="vhInsp" type="checkbox" ${v?.inspection_status ? 'checked' : ''}> Inspection Passed</label></div>
+            <div style="grid-column:1/-1;"><label>Vehicle Photo</label><input id="vhPhoto" type="file" accept="image/*"></div>
+          </div>`,
+        confirmText: v ? 'Save Vehicle' : 'Add Vehicle',
+        onConfirm: async () => {
+            const fd = new FormData();
+            fd.append('registration_number', document.getElementById('vhReg').value.trim());
+            fd.append('vehicle_type', document.getElementById('vhType').value);
+            fd.append('make_model', document.getElementById('vhModel').value.trim());
+            fd.append('year', document.getElementById('vhYear').value);
+            fd.append('max_capacity_kg', document.getElementById('vhCap').value);
+            fd.append('availability_status', document.getElementById('vhAvail').value);
+            fd.append('insurance_status', document.getElementById('vhIns').checked ? 'true' : 'false');
+            fd.append('inspection_status', document.getElementById('vhInsp').checked ? 'true' : 'false');
+            const photo = document.getElementById('vhPhoto')?.files?.[0];
+            if (photo) fd.append('photo', photo);
+
+            const token = localStorage.getItem('agric_access');
+            const url = v ? `/api/driver/vehicles/${v.id}/` : '/api/driver/vehicles/';
+            const res = await fetch(url, {
+                method: v ? 'PATCH' : 'POST',
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+                body: fd,
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                const firstMsg = err.detail || Object.values(err).flat().join(' ') || 'Could not save vehicle';
+                throw new Error(firstMsg);
+            }
+            closeModal();
+            showToast(v ? 'Vehicle updated ✔' : 'Vehicle added ✔');
+            await Promise.all([loadDriverVehicles(), loadSummary()]);
+        }
+    });
+}
+
+
+async function toggleVehicleAvailability(vehicleId, cur) {
+    const next = cur === 'available' ? 'unavailable' : 'available';
+    try {
+        await apiFetch(`/api/driver/vehicles/${vehicleId}/`, {
+            method: 'PATCH',
+            body: JSON.stringify({ availability_status: next }),
+        });
+        showToast(`Vehicle marked ${next} ✔`);
+        await Promise.all([loadDriverVehicles(), loadSummary()]);
+    } catch (err) {
+        showToast('Could not update vehicle: ' + err.message);
+    }
+}
+
+
+async function deleteDriverVehicle(vehicleId) {
+    if (!confirm('Delete this vehicle?')) return;
+    try {
+        await apiFetch(`/api/driver/vehicles/${vehicleId}/`, { method: 'DELETE' });
+        showToast('Vehicle deleted ✔');
+        await Promise.all([loadDriverVehicles(), loadSummary()]);
+    } catch (err) {
+        showToast('Could not delete vehicle: ' + err.message);
+    }
+}
+
+
+async function updateDriverDeliveryStatus(jobId, newStatus, btn) {
+    if (btn) btn.disabled = true;
+    try {
+        await apiFetch(`/api/transport/${jobId}/status/`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: newStatus }),
+        });
+        showToast(`Delivery #${jobId} updated to ${newStatus.replace(/_/g, ' ')} ✔`);
+        await loadDriverDeliveries();
+        loadSummary();
+    } catch (err) {
+        if (btn) btn.disabled = false;
+        showToast('Could not update delivery: ' + err.message);
+    }
+}
+
+
+async function saveDriverProfile(event) {
+    event.preventDefault();
+    const fd = new FormData();
+    fd.append('first_name', document.getElementById('drvEditFirstName').value.trim());
+    fd.append('last_name', document.getElementById('drvEditLastName').value.trim());
+    fd.append('phone', document.getElementById('drvEditPhone').value.trim());
+    fd.append('county', document.getElementById('drvEditCounty').value.trim());
+    fd.append('town', document.getElementById('drvEditTown').value.trim());
+    fd.append('driving_license_class', document.getElementById('drvEditClass').value.trim());
+    fd.append('experience_years', document.getElementById('drvEditExp').value || 0);
+    fd.append('areas_served', document.getElementById('drvEditAreas').value.trim());
+    fd.append('is_available', document.getElementById('drvEditAvailable').value);
+    const av = document.getElementById('drvEditAvatar')?.files?.[0];
+    if (av) fd.append('avatar', av);
+    const lic = document.getElementById('drvEditLicense')?.files?.[0];
+    if (lic) fd.append('driving_license_photo', lic);
+
+    try {
+        const token = localStorage.getItem('agric_access');
+        const res = await fetch('/api/driver/profile/', {
+            method: 'PATCH',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            body: fd,
+        });
+        if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.detail || 'Could not update profile');
+        }
+        showToast('Driver profile updated ✔');
+        await Promise.all([loadDriverProfile(), loadSummary()]);
+    } catch (err) {
+        showToast(err.message);
+    }
+    return false;
+}
+
+
+async function toggleDriverAvailability() {
+    const cur = appState.driverProfile?.is_available ?? appState.summary?.is_available ?? true;
+    try {
+        await apiFetch('/api/driver/profile/', {
+            method: 'PATCH',
+            body: JSON.stringify({ is_available: !cur }),
+        });
+        showToast(`You are now ${!cur ? 'Available' : 'Unavailable'} for deliveries ✔`);
+        await Promise.all([loadSummary(), loadDriverProfile()]);
+    } catch (err) {
+        showToast('Could not update availability: ' + err.message);
+    }
+}
+
+
+/* ============================================================
+   SMART AGRIC JOBS: POST, MY JOBS, APPLICANTS, FIND & APPLY
+============================================================ */
+function initPostJobForm() {
+    const contactEl = document.getElementById('pjContact');
+    if (contactEl && !contactEl.value && appState.user) {
+        contactEl.value = appState.user.phone || appState.user.email || '';
+    }
+}
+
+
+function resetPostJobForm() {
+    const form = document.getElementById('postJobForm');
+    if (form) form.reset();
+    const editId = document.getElementById('pjEditId');
+    if (editId) editId.value = '';
+    setText('pjSubmitBtn', 'Publish Job Advertisement');
+}
+
+
+async function submitJobPosting(event) {
+    event.preventDefault();
+    const editId = document.getElementById('pjEditId')?.value;
+    const payload = {
+        title: document.getElementById('pjTitle').value.trim(),
+        category: document.getElementById('pjCategory').value,
+        location: document.getElementById('pjLocation').value.trim(),
+        workers_needed: Number(document.getElementById('pjWorkers').value || 1),
+        employment_type: document.getElementById('pjEmpType').value,
+        payment_amount: Number(document.getElementById('pjPayAmount').value || 0),
+        payment_arrangement: document.getElementById('pjPayArr').value,
+        start_date: document.getElementById('pjStartDate').value || null,
+        duration: document.getElementById('pjDuration').value.trim(),
+        application_deadline: document.getElementById('pjDeadline').value || null,
+        contact_info: document.getElementById('pjContact').value.trim(),
+        required_skills: document.getElementById('pjSkills').value.trim(),
+        description: document.getElementById('pjDesc').value.trim(),
+    };
+    try {
+        const url = editId ? `/api/jobs/${editId}/` : '/api/jobs/';
+        await apiFetch(url, {
+            method: editId ? 'PATCH' : 'POST',
+            body: JSON.stringify(payload),
+        });
+        showToast(editId ? 'Job advertisement updated ✔' : 'Job advertisement published ✔');
+        resetPostJobForm();
+        switchView('myjobs');
+    } catch (err) {
+        showToast('Could not save job: ' + err.message);
+    }
+    return false;
+}
+
+
+async function loadMyJobs() {
+    const body = document.getElementById('myJobsBody');
+    if (!body) return;
+    try {
+        const jobs = unwrap(await apiFetch('/api/jobs/mine/'));
+        appState.myJobs = jobs;
+        body.innerHTML = jobs.length
+            ? jobs.map(j => `
+                <tr>
+                  <td><b>${esc(j.title)}</b></td>
+                  <td>${esc(j.category_display || j.category)}</td>
+                  <td>${esc(j.location)}</td>
+                  <td>${money(j.payment_amount)} <span class="muted">${esc(j.payment_arrangement_display || '')}</span></td>
+                  <td>${statusPill(j.status)}</td>
+                  <td><button class="btn small outline" onclick="openJobApplicantsModal(${j.id})">View (${j.applications_count || 0})</button></td>
+                  <td>
+                    <div class="inline-actions" style="gap:4px;flex-wrap:wrap;">
+                      <button class="btn small outline" onclick="editJobPosting(${j.id})">Edit</button>
+                      ${j.status === 'open' ? `<button class="btn small outline" onclick="closeJobPosting(${j.id})">Close</button>` : ''}
+                      <button class="btn small danger" onclick="deleteJobPosting(${j.id})">Delete</button>
+                    </div>
+                  </td>
+                </tr>`).join('')
+            : '<tr><td colspan="7">You have not posted any jobs yet. Click “+ Post a Job” above.</td></tr>';
+    } catch (err) {
+        body.innerHTML = '<tr><td colspan="7">Could not load your jobs.</td></tr>';
+    }
+}
+
+
+function editJobPosting(jobId) {
+    const j = (appState.myJobs || []).find(item => item.id === jobId);
+    if (!j) return;
+    switchView('postjob');
+    document.getElementById('pjEditId').value = j.id;
+    document.getElementById('pjTitle').value = j.title || '';
+    document.getElementById('pjCategory').value = j.category || 'general_farm_work';
+    document.getElementById('pjLocation').value = j.location || '';
+    document.getElementById('pjWorkers').value = j.workers_needed || 1;
+    document.getElementById('pjEmpType').value = j.employment_type || 'casual';
+    document.getElementById('pjPayAmount').value = j.payment_amount || 0;
+    document.getElementById('pjPayArr').value = j.payment_arrangement || 'per_day';
+    document.getElementById('pjStartDate').value = j.start_date || '';
+    document.getElementById('pjDuration').value = j.duration || '';
+    document.getElementById('pjDeadline').value = j.application_deadline || '';
+    document.getElementById('pjContact').value = j.contact_info || '';
+    document.getElementById('pjSkills').value = j.required_skills || '';
+    document.getElementById('pjDesc').value = j.description || '';
+    setText('pjSubmitBtn', 'Save Job Changes');
+}
+
+
+async function closeJobPosting(jobId) {
+    if (!confirm('Close applications for this job?')) return;
+    try {
+        await apiFetch(`/api/jobs/${jobId}/close/`, { method: 'POST' });
+        showToast('Job applications closed ✔');
+        loadMyJobs();
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+
+async function deleteJobPosting(jobId) {
+    if (!confirm('Delete this job advertisement?')) return;
+    try {
+        await apiFetch(`/api/jobs/${jobId}/`, { method: 'DELETE' });
+        showToast('Job deleted ✔');
+        loadMyJobs();
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+
+async function openJobApplicantsModal(jobId) {
+    try {
+        const apps = unwrap(await apiFetch(`/api/jobs/${jobId}/applications/`));
+        openModal({
+            title: `👥 Job Applicants (${apps.length})`,
+            body: apps.length
+                ? `<div class="rec-list" style="max-height:380px;overflow:auto;">
+                    ${apps.map(a => `
+                      <div class="rec-item" style="flex-direction:column;align-items:stretch;gap:6px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                          <strong>${esc(a.applicant_name)} (${esc(a.applicant_role)})</strong>
+                          ${statusPill(a.status)}
+                        </div>
+                        <div class="meta">📞 ${esc(a.phone)} · 📍 ${esc(a.location || '—')}</div>
+                        <div class="meta"><b>Skills:</b> ${esc(a.skills || '—')} · <b>Experience:</b> ${esc(a.experience || '—')}</div>
+                        ${a.cover_note ? `<div class="meta"><b>Note:</b> ${esc(a.cover_note)}</div>` : ''}
+                        ${a.cv_file ? `<div><a href="${esc(a.cv_file)}" target="_blank" class="btn small outline">📄 Download CV</a></div>` : ''}
+                        <div class="inline-actions" style="gap:6px;flex-wrap:wrap;margin-top:4px;">
+                          <button class="btn small outline" onclick="updateJobAppStatus(${a.id}, 'under_review', ${jobId})">Review</button>
+                          <button class="btn small gold" onclick="updateJobAppStatus(${a.id}, 'shortlisted', ${jobId})">Shortlist</button>
+                          <button class="btn small" style="background:var(--leaf-700);color:#fff;" onclick="updateJobAppStatus(${a.id}, 'accepted', ${jobId})">Accept</button>
+                          <button class="btn small danger" onclick="updateJobAppStatus(${a.id}, 'rejected', ${jobId})">Reject</button>
+                          <button class="btn small outline" onclick="closeModal();openQuickMessageModal(${a.applicant}, '${esc(a.applicant_name)}', {job:${jobId}})">✉️ Message</button>
+                        </div>
+                      </div>`).join('')}
+                   </div>`
+                : emptyNote('No applications received for this job yet.'),
+            confirmText: 'Close',
+            onConfirm: closeModal,
+        });
+    } catch (err) {
+        showToast('Could not load applicants: ' + err.message);
+    }
+}
+
+
+async function updateJobAppStatus(appId, newStatus, jobId) {
+    try {
+        await apiFetch(`/api/job-applications/${appId}/status/`, {
+            method: 'PATCH',
+            body: JSON.stringify({ status: newStatus }),
+        });
+        showToast(`Applicant marked ${newStatus.replace(/_/g, ' ')} ✔`);
+        openJobApplicantsModal(jobId);
+        loadMyJobs();
+    } catch (err) {
+        showToast(err.message);
+    }
+}
+
+
+async function loadFindJobs() {
+    const listEl = document.getElementById('findJobsList');
+    const appsBody = document.getElementById('myApplicationsBody');
+    const qs = new URLSearchParams();
+    const q = (document.getElementById('jobSearchQ')?.value || '').trim();
+    const loc = (document.getElementById('jobFilterLoc')?.value || '').trim();
+    const cat = (document.getElementById('jobFilterCat')?.value || '').trim();
+    const empType = (document.getElementById('jobFilterType')?.value || '').trim();
+    const minPay = (document.getElementById('jobFilterMinPay')?.value || '').trim();
+    const datePosted = (document.getElementById('jobFilterDate')?.value || '').trim();
+    if (q) qs.set('search', q);
+    if (loc) qs.set('location', loc);
+    if (cat) qs.set('category', cat);
+    if (empType) qs.set('employment_type', empType);
+    if (minPay) qs.set('min_payment', minPay);
+    if (datePosted) qs.set('date_posted', datePosted);
+
+    if (listEl) {
+        try {
+            const jobs = unwrap(await apiFetch('/api/jobs/' + (qs.toString() ? `?${qs}` : '')));
+            appState.openJobs = jobs;
+            listEl.innerHTML = jobs.length
+                ? jobs.map(j => `
+                    <div class="rec-item" style="align-items:flex-start;flex-direction:column;gap:6px;">
+                      <div style="display:flex;justify-content:space-between;width:100%;align-items:center;flex-wrap:wrap;gap:6px;">
+                        <strong style="font-size:1rem;">💼 ${esc(j.title)}</strong>
+                        <span class="pill good">${money(j.payment_amount)} · ${esc(j.payment_arrangement_display || '')}</span>
+                      </div>
+                      <div class="meta">👤 ${esc(j.employer_name)} (${esc(j.employer_type)}) · 📍 ${esc(j.location)} · 🏷️ ${esc(j.category_display)} · ⏱️ ${esc(j.employment_type_display)}</div>
+                      <p style="margin:2px 0;font-size:0.84rem;">${esc(j.description)}</p>
+                      <div class="meta">🛠️ Skills: ${esc(j.required_skills || 'Open')} · 👥 Vacancies: ${j.workers_needed} · 📅 Deadline: ${esc(j.application_deadline || 'Open')}</div>
+                      <div style="display:flex;gap:8px;margin-top:6px;">
+                        ${j.has_applied
+                            ? `<span class="pill warn">Applied (${esc(j.my_application_status || 'submitted').replace(/_/g, ' ')})</span>`
+                            : `<button class="btn small gold" onclick="openApplyJobModal(${j.id})">Apply Now</button>`}
+                        <button class="btn small outline" onclick="openQuickMessageModal(${j.employer}, '${esc(j.employer_name)}', {job:${j.id}})">✉️ Message Employer</button>
+                      </div>
+                    </div>`).join('')
+                : emptyNote('No job advertisements match your filters right now.');
+        } catch (err) {
+            listEl.innerHTML = emptyNote('Could not load jobs: ' + err.message);
+        }
+    }
+
+    if (appsBody) {
+        try {
+            const apps = unwrap(await apiFetch('/api/job-applications/mine/'));
+            appsBody.innerHTML = apps.length
+                ? apps.map(a => `
+                    <tr>
+                      <td><b>${esc(a.job_title)}</b></td>
+                      <td>${esc(a.employer_name)}</td>
+                      <td>${esc(a.job_location)}</td>
+                      <td>${new Date(a.created_at).toLocaleDateString()}</td>
+                      <td>${statusPill(a.status)}</td>
+                      <td>
+                        <div class="inline-actions" style="gap:4px;">
+                          <button class="btn small outline" onclick="openQuickMessageModal(${a.employer_id}, '${esc(a.employer_name)}', {job:${a.job}})">Message</button>
+                          ${!['accepted', 'rejected', 'withdrawn'].includes(a.status) ? `<button class="btn small danger" onclick="withdrawJobApp(${a.id})">Withdraw</button>` : ''}
+                        </div>
+                      </td>
+                    </tr>`).join('')
+                : '<tr><td colspan="6">You have not applied for any jobs yet.</td></tr>';
+        } catch (err) {
+            appsBody.innerHTML = '<tr><td colspan="6">Could not load applications.</td></tr>';
+        }
+    }
+}
+
+
+function openApplyJobModal(jobId) {
+    const j = (appState.openJobs || []).find(item => item.id === jobId);
+    const u = appState.user || {};
+    openModal({
+        title: `Apply for: ${j ? j.title : 'Job'}`,
+        body: `
+          <div class="form-grid">
+            <div><label>Full Name *</label><input id="appName" class="input" value="${esc(u.username || '')}"></div>
+            <div><label>Phone Number *</label><input id="appPhone" class="input" value="${esc(u.phone || '')}"></div>
+            <div><label>Email</label><input id="appEmail" class="input" value="${esc(u.email || '')}"></div>
+            <div><label>Location</label><input id="appLoc" class="input" value="${esc(u.location || '')}"></div>
+            <div style="grid-column:1/-1;"><label>Relevant Skills</label><input id="appSkills" class="input" placeholder="e.g. Driving licence class BCE, 3 years produce delivery"></div>
+            <div style="grid-column:1/-1;"><label>Experience</label><textarea id="appExp" class="input" rows="2" placeholder="Describe your relevant work experience…"></textarea></div>
+            <div style="grid-column:1/-1;"><label>Cover Note</label><textarea id="appNote" class="input" rows="2" placeholder="Why are you a good fit?"></textarea></div>
+            <div style="grid-column:1/-1;"><label>Upload CV (optional PDF/image)</label><input id="appCv" type="file" accept=".pdf,image/*"></div>
+          </div>`,
+        confirmText: 'Submit Application',
+        onConfirm: async () => {
+            const fd = new FormData();
+            fd.append('applicant_name', document.getElementById('appName').value.trim());
+            fd.append('phone', document.getElementById('appPhone').value.trim());
+            fd.append('email', document.getElementById('appEmail').value.trim());
+            fd.append('location', document.getElementById('appLoc').value.trim());
+            fd.append('skills', document.getElementById('appSkills').value.trim());
+            fd.append('experience', document.getElementById('appExp').value.trim());
+            fd.append('cover_note', document.getElementById('appNote').value.trim());
+            const cv = document.getElementById('appCv')?.files?.[0];
+            if (cv) fd.append('cv_file', cv);
+
+            const token = localStorage.getItem('agric_access');
+            const res = await fetch(`/api/jobs/${jobId}/apply/`, {
+                method: 'POST',
+                headers: token ? { Authorization: `Bearer ${token}` } : {},
+                body: fd,
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || 'Could not submit application');
+            }
+            closeModal();
+            showToast('Application submitted successfully ✔');
+            loadFindJobs();
+        }
+    });
+}
+
+
+async function withdrawJobApp(appId) {
+    if (!confirm('Withdraw this job application?')) return;
+    try {
+        await apiFetch(`/api/job-applications/${appId}/withdraw/`, { method: 'POST' });
+        showToast('Application withdrawn ✔');
+        loadFindJobs();
+    } catch (err) {
+        showToast(err.message);
+    }
 }

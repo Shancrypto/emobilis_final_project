@@ -1,0 +1,57 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}Drivers — Smart Agric Admin{% endblock %}
+{% block page_title %}Driver Management &amp; Verification{% endblock %}
+{% block content %}
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>🚚 Registered Drivers</h3>
+    <form class="ap-toolbar" method="get">
+      <input type="text" name="q" value="{{ search }}" placeholder="Search name, licence, area…">
+      <select name="vstatus">
+        <option value="">All States</option>
+        <option value="pending" {% if vstatus == 'pending' %}selected{% endif %}>Pending</option>
+        <option value="verified" {% if vstatus == 'verified' %}selected{% endif %}>Verified</option>
+        <option value="rejected" {% if vstatus == 'rejected' %}selected{% endif %}>Rejected</option>
+        <option value="suspended" {% if vstatus == 'suspended' %}selected{% endif %}>Suspended</option>
+      </select>
+      <button class="ap-btn sm" type="submit">Filter</button>
+    </form>
+  </div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Driver</th><th>Licence</th><th>Area</th><th>Vehicles</th><th>Rating</th><th>Verification</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for d in page_obj %}
+        <tr>
+          <td><b>{{ d.user.get_full_name|default:d.user.username }}</b><br>
+              <span style="color:var(--ap-ink-soft);font-size:.78rem;">{{ d.user.phone|default:"" }} · {{ d.user.email|default:"" }}</span></td>
+          <td>{{ d.driving_license_number }}<br><span style="font-size:.75rem;color:var(--ap-ink-soft);">Class {{ d.driving_license_class|default:"—" }} · exp {{ d.driving_license_expiry }}</span></td>
+          <td>{{ d.county }}, {{ d.town }}</td>
+          <td>
+            {% for v in d.vehicles.all %}
+              <div style="font-size:.8rem;">🚛 {{ v.registration_number }} — {{ v.get_vehicle_type_display }} ({{ v.max_capacity_kg }}kg)
+                <form class="ap-inline-form" method="post" action="{% url 'adminpanel:vehicle_toggle' v.pk %}">{% csrf_token %}
+                  <button class="ap-link" style="font-size:.72rem;" type="submit">{{ v.get_availability_status_display }}</button>
+                </form>
+              </div>
+            {% empty %}<span style="color:var(--ap-ink-soft);">No vehicles</span>{% endfor %}
+          </td>
+          <td>{{ d.average_rating }} ★<br><span style="font-size:.75rem;color:var(--ap-ink-soft);">{{ d.total_jobs_completed }} jobs</span></td>
+          <td><span class="ap-badge {% if d.verification_status == 'verified' %}b-good{% elif d.verification_status == 'pending' %}b-warn{% else %}b-bad{% endif %}">{{ d.get_verification_status_display }}</span>
+              {% if d.rejection_reason %}<br><span style="font-size:.72rem;color:var(--ap-red);">{{ d.rejection_reason|truncatechars:60 }}</span>{% endif %}</td>
+          <td class="ap-actions-cell">
+            <a class="ap-btn sm outline" href="{% url 'adminpanel:user_detail' d.user.pk %}" style="margin-bottom:4px;">Docs</a><br>
+            <form class="ap-inline-form" method="post" action="{% url 'adminpanel:driver_verify' d.pk %}">
+              {% csrf_token %}
+              <button class="ap-btn sm" name="decision" value="verified" onclick="return confirm('Verify this driver?')">✔ Verify</button>
+              <button class="ap-btn sm danger" name="decision" value="suspended" onclick="return confirm('Suspend this driver?')">⛔</button>
+            </form>
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="7" class="ap-empty">No drivers found.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    {% include "admin_panel/_pager.html" %}
+  </div>
+</div>
+{% endblock %}

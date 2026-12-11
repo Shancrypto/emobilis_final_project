@@ -1,0 +1,149 @@
+{% extends "admin_panel/base.html" %}
+{% block title %}{{ target.username }} — Smart Agric Admin{% endblock %}
+{% block page_title %}User: {{ target.username }}{% endblock %}
+{% block content %}
+
+<div class="ap-panel">
+  <div class="ap-panel-head">
+    <h3>👤 {{ target.get_full_name|default:target.username }} <span class="ap-badge {% if target.role == 'farmer' %}b-good{% elif target.role == 'buyer' %}b-info{% elif target.role == 'driver' %}b-purple{% else %}b-mute{% endif %}">{{ target.get_role_display }}</span></h3>
+    <div class="actions">
+      <form class="ap-inline-form" method="post" action="{% url 'adminpanel:user_toggle_active' target.pk %}" onsubmit="return confirm('Are you sure?')">
+        {% csrf_token %}
+        <button class="ap-btn sm {% if target.is_active %}warn{% else %}outline{% endif %}">{% if target.is_active %}Deactivate{% else %}Reactivate{% endif %}</button>
+      </form>
+    </div>
+  </div>
+  <div class="ap-panel-body">
+    <div class="ap-detail-grid">
+      <div class="ap-kv"><div class="k">Username</div><div class="v">{{ target.username }}</div></div>
+      <div class="ap-kv"><div class="k">Email</div><div class="v">{{ target.email|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">Phone</div><div class="v">{{ target.phone|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">Location</div><div class="v">{{ target.location|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">Account Status</div><div class="v">{% if target.is_active %}<span class="ap-badge b-good">Active</span>{% else %}<span class="ap-badge b-bad">Deactivated</span>{% endif %}</div></div>
+      <div class="ap-kv"><div class="k">Staff / Superuser</div><div class="v">{% if target.is_staff or target.is_superuser %}Yes{% else %}No{% endif %}</div></div>
+      <div class="ap-kv"><div class="k">Joined</div><div class="v">{{ target.date_joined|date:"d M Y H:i" }}</div></div>
+      <div class="ap-kv"><div class="k">Last Login</div><div class="v">{{ target.last_login|date:"d M Y H:i"|default:"Never" }}</div></div>
+    </div>
+  </div>
+</div>
+
+{% if target.role == 'farmer' and farmer_profile %}
+<div class="ap-panel">
+  <div class="ap-panel-head"><h3>🧑‍🌾 Farmer Profile — {{ farmer_profile.farm_name|default:"(no farm name)" }}</h3></div>
+  <div class="ap-panel-body">
+    <div class="ap-detail-grid">
+      <div class="ap-kv"><div class="k">National ID</div><div class="v">{{ farmer_profile.national_id|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">County</div><div class="v">{{ farmer_profile.county|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">Sub-county</div><div class="v">{{ farmer_profile.sub_county|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">Years Farming</div><div class="v">{{ farmer_profile.years_farming }}</div></div>
+      <div class="ap-kv"><div class="k">Activities</div><div class="v">{{ farmer_profile.agricultural_activities|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">Products Intended</div><div class="v">{{ farmer_profile.products_intended|default:"—" }}</div></div>
+    </div>
+    {% if farmer_profile.farm_location %}<p style="margin-top:10px;"><b>Farm location:</b> {{ farmer_profile.farm_location }}</p>{% endif %}
+    <div class="ap-doc-row">
+      {% if farmer_profile.national_id_document %}<div class="ap-doc"><a href="{{ farmer_profile.national_id_document.url }}" target="_blank"><img class="doc-thumb" src="{{ farmer_profile.national_id_document.url }}"></a><div>National ID</div></div>{% endif %}
+      {% if farmer_profile.farm_photo %}<div class="ap-doc"><a href="{{ farmer_profile.farm_photo.url }}" target="_blank"><img class="doc-thumb" src="{{ farmer_profile.farm_photo.url }}"></a><div>Farm Photo</div></div>{% endif %}
+      {% if farmer_profile.cooperative_membership %}<div class="ap-doc"><a href="{{ farmer_profile.cooperative_membership.url }}" target="_blank"><img class="doc-thumb" src="{{ farmer_profile.cooperative_membership.url }}"></a><div>Cooperative</div></div>{% endif %}
+      {% if farmer_profile.additional_evidence %}<div class="ap-doc"><a href="{{ farmer_profile.additional_evidence.url }}" target="_blank"><img class="doc-thumb" src="{{ farmer_profile.additional_evidence.url }}"></a><div>Additional</div></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if target.role == 'buyer' and buyer_profile %}
+<div class="ap-panel">
+  <div class="ap-panel-head"><h3>🛒 Buyer Profile</h3></div>
+  <div class="ap-panel-body">
+    <div class="ap-detail-grid">
+      <div class="ap-kv"><div class="k">Category</div><div class="v">{{ buyer_profile.get_buyer_category_display }}</div></div>
+      <div class="ap-kv"><div class="k">County</div><div class="v">{{ buyer_profile.county|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">Delivery Location</div><div class="v">{{ buyer_profile.delivery_location|default:"—" }}</div></div>
+    </div>
+    {% if buyer_profile.business_registration_document %}<p style="margin-top:10px;"><a class="ap-link" href="{{ buyer_profile.business_registration_document.url }}" target="_blank">📄 View business registration document</a></p>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if target.role == 'driver' and driver_profile %}
+<div class="ap-panel">
+  <div class="ap-panel-head"><h3>🚚 Driver Profile</h3></div>
+  <div class="ap-panel-body">
+    <div class="ap-detail-grid">
+      <div class="ap-kv"><div class="k">National ID</div><div class="v">{{ driver_profile.national_id }}</div></div>
+      <div class="ap-kv"><div class="k">Licence No.</div><div class="v">{{ driver_profile.driving_license_number }}</div></div>
+      <div class="ap-kv"><div class="k">Licence Class</div><div class="v">{{ driver_profile.driving_license_class|default:"—" }}</div></div>
+      <div class="ap-kv"><div class="k">Licence Expiry</div><div class="v">{{ driver_profile.driving_license_expiry }}</div></div>
+      <div class="ap-kv"><div class="k">Experience</div><div class="v">{{ driver_profile.experience_years }} yrs</div></div>
+      <div class="ap-kv"><div class="k">Area</div><div class="v">{{ driver_profile.county }}, {{ driver_profile.town }}</div></div>
+      <div class="ap-kv"><div class="k">Verification</div><div class="v"><span class="ap-badge {% if driver_profile.verification_status == 'verified' %}b-good{% elif driver_profile.verification_status == 'rejected' or driver_profile.verification_status == 'suspended' %}b-bad{% else %}b-warn{% endif %}">{{ driver_profile.get_verification_status_display }}</span></div></div>
+      <div class="ap-kv"><div class="k">Rating / Jobs</div><div class="v">{{ driver_profile.average_rating }} ★ · {{ driver_profile.total_jobs_completed }} jobs</div></div>
+    </div>
+    <div class="ap-doc-row">
+      {% if driver_profile.national_id_document %}<div class="ap-doc"><a href="{{ driver_profile.national_id_document.url }}" target="_blank"><img class="doc-thumb" src="{{ driver_profile.national_id_document.url }}"></a><div>National ID</div></div>{% endif %}
+      {% if driver_profile.driving_license_photo %}<div class="ap-doc"><a href="{{ driver_profile.driving_license_photo.url }}" target="_blank"><img class="doc-thumb" src="{{ driver_profile.driving_license_photo.url }}"></a><div>Driving Licence</div></div>{% endif %}
+      {% if driver_profile.vehicle_logbook %}<div class="ap-doc"><a href="{{ driver_profile.vehicle_logbook.url }}" target="_blank"><img class="doc-thumb" src="{{ driver_profile.vehicle_logbook.url }}"></a><div>Logbook</div></div>{% endif %}
+      {% if driver_profile.insurance_document %}<div class="ap-doc"><a href="{{ driver_profile.insurance_document.url }}" target="_blank"><img class="doc-thumb" src="{{ driver_profile.insurance_document.url }}"></a><div>Insurance</div></div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if target.role == 'farmer' or target.role == 'driver' %}
+<div class="ap-panel">
+  <div class="ap-panel-head"><h3>✅ Verification Decision</h3></div>
+  <div class="ap-panel-body">
+    <p style="color:var(--ap-ink-soft);font-size:.85rem;">Current status: <b>{{ target.get_verification_status_display }}</b>{% if target.verification_rejection_reason %} — {{ target.verification_rejection_reason }}{% endif %}</p>
+    <form method="post" action="{% url 'adminpanel:user_verify' target.pk %}" class="ap-toolbar">
+      {% csrf_token %}
+      <input type="text" name="reason" placeholder="Reason (required if rejecting)" style="flex:1;min-width:220px;">
+      <button class="ap-btn sm" name="decision" value="approved" onclick="return confirm('Approve this account?')">✔ Approve</button>
+      <button class="ap-btn sm danger" name="decision" value="rejected" onclick="return confirm('Reject this account?')">✖ Reject</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if products %}
+<div class="ap-panel">
+  <div class="ap-panel-head"><h3>📦 Products Listed ({{ products|length }})</h3></div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Product</th><th>Category</th><th>Price/kg</th><th>Stock</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for p in products %}
+        <tr>
+          <td>{{ p.name }}</td><td>{{ p.category|default:"—" }}</td>
+          <td>KSh {{ p.price_per_kg }}</td><td>{{ p.quantity_kg }}kg</td>
+          <td><span class="ap-badge {% if p.status == 'active' %}b-good{% elif p.status == 'low_stock' %}b-warn{% else %}b-bad{% endif %}">{{ p.get_status_display }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if orders_placed %}
+<div class="ap-panel">
+  <div class="ap-panel-head"><h3>📋 Recent Orders Placed</h3></div>
+  <div class="ap-panel-body flush">
+    <table class="ap-table">
+      <thead><tr><th>Order</th><th>Product</th><th>Qty</th><th>Total</th><th>Payment</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for o in orders_placed %}
+        <tr>
+          <td>#ORD-{{ o.pk }}</td><td>{{ o.product.name }}</td><td>{{ o.quantity_kg }}kg</td>
+          <td>KSh {{ o.grand_total|floatformat:0 }}</td>
+          <td><span class="ap-badge {% if o.payment_status == 'paid' %}b-good{% elif o.payment_status == 'failed' %}b-bad{% else %}b-warn{% endif %}">{{ o.get_payment_status_display }}</span></td>
+          <td><span class="ap-badge b-mute">{{ o.get_status_display }}</span></td>
+          <td>{{ o.created_at|date:"d M Y" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<p><a class="ap-link" href="{% url 'adminpanel:users' %}">← Back to all users</a></p>
+{% endblock %}

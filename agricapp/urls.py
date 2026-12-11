@@ -3,10 +3,13 @@ from rest_framework.routers import DefaultRouter
 from agricapp import views
 from agricapp import auth_api as auth_views
 from agricapp import payment_views
+from agricapp import jobs_views
+from agricapp import logistics_views
 
 router = DefaultRouter()
 
 router.register(r'products', views.ProductViewSet, basename='product')
+router.register(r'product-images', views.ProductImageViewSet, basename='productimage')
 router.register(r'orders', views.OrderViewSet, basename='order')
 router.register(r'favorite-farms', views.FavoriteFarmViewSet, basename='favoritefarm')
 router.register(r'messages', views.MessageViewSet, basename='message')
@@ -29,6 +32,11 @@ router.register(r'admin/payments', payment_views.AdminPaymentViewSet, basename='
 
 # Transport jobs (driver accept / decline)
 router.register(r'transport', views.TransportRequestViewSet, basename='transportrequest')
+router.register(r'transport-requests', logistics_views.BuyerTransportViewSet, basename='buyertransport')
+router.register(r'drivers', logistics_views.DriverDirectoryViewSet, basename='driverdirectory')
+router.register(r'driver/vehicles', logistics_views.DriverVehicleViewSet, basename='drivervehicle')
+router.register(r'jobs', jobs_views.JobPostingViewSet, basename='job')
+router.register(r'job-applications', jobs_views.JobApplicationViewSet, basename='jobapplication')
 router.register(r'payments', payment_views.PaymentViewSet, basename='payment')
 router.register(r'notifications', payment_views.PaymentNotificationViewSet, basename='notification')
 
@@ -58,6 +66,7 @@ urlpatterns = [
     path('api/orders/checkout/', payment_views.CheckoutOrdersView.as_view(), name='order-checkout'),
 
     # Payments (M-Pesa)
+    path('api/driver/profile/', logistics_views.DriverProfileAPIView.as_view(), name='driver-profile-api'),
     path('api/payments/config/', payment_views.PaymentConfigView.as_view(), name='payment-config'),
     path('api/payments/initiate/', payment_views.InitiatePaymentView.as_view(), name='payment-initiate'),
     path(

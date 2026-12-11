@@ -79,7 +79,6 @@ INSTALLED_APPS = [
 
     "rest_framework",
     "rest_framework_simplejwt",
-    "django_daraja",
     "agricapp",
 ]
 AUTH_USER_MODEL = "agricapp.User"

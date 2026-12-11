@@ -97,6 +97,7 @@ class Product(models.Model):
         ACTIVE = "active", "Active"
         LOW_STOCK = "low_stock", "Low Stock"
         SOLD_OUT = "sold_out", "Sold Out"
+        INACTIVE = "inactive", "Inactive"
         REMOVED = "removed", "Removed"  # soft-delete via admin moderation
 
     farmer = models.ForeignKey(User, on_delete=models.CASCADE, related_name="products",
@@ -287,6 +288,13 @@ class Message(models.Model):
     sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name="messages_sent")
     recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name="messages_received")
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, related_name="messages")
+    order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name="messages")
+    transport_request = models.ForeignKey(
+        "TransportRequest", on_delete=models.SET_NULL, null=True, blank=True, related_name="messages"
+    )
+    job = models.ForeignKey(
+        "JobPosting", on_delete=models.SET_NULL, null=True, blank=True, related_name="messages"
+    )
     body = models.TextField()
     is_read = models.BooleanField(default=False)
     parent = models.ForeignKey(
@@ -447,6 +455,7 @@ class DriverProfile(models.Model):
     average_rating = models.DecimalField(max_digits=3, decimal_places=2, default=5.0)
     total_jobs_completed = models.PositiveIntegerField(default=0)
     total_earnings = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    is_available = models.BooleanField(default=True, help_text="Whether driver is currently accepting jobs")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     # Verification documents
@@ -466,11 +475,15 @@ class Vehicle(models.Model):
     """Vehicles owned by drivers for transport."""
 
     class VehicleType(models.TextChoices):
+        MOTORCYCLE = "motorcycle", "Motorcycle"
+        TUKTUK = "tuktuk", "Tuk-tuk"
         PICKUP = "pickup", "Pickup"
         VAN = "van", "Van"
+        SMALL_TRUCK = "small_truck", "Small Truck"
+        MEDIUM_TRUCK = "medium_truck", "Medium Truck"
+        LARGE_TRUCK = "large_truck", "Large Truck"
         LORRY = "lorry", "Lorry"
         TRUCK = "truck", "Truck"
-        MOTORCYCLE = "motorcycle", "Motorcycle"
         OTHER = "other", "Other"
 
     class AvailabilityStatus(models.TextChoices):
@@ -519,14 +532,24 @@ class TransportRequest(models.Model):
         CANCELLED = "cancelled", "Cancelled"
 
     farmer = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name="transport_requests",
+        User, on_delete=models.CASCADE, null=True, blank=True, related_name="transport_requests",
         limit_choices_to={"role": User.Role.FARMER}
     )
+    requester = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="transport_requests_created"
+    )
     order = models.OneToOneField(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name="transport")
-    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="transport_requests")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, null=True, blank=True, related_name="transport_requests")
+    cargo_description = models.CharField(max_length=250, blank=True)
     buyer = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name="transport_requests_received",
         limit_choices_to={"role": User.Role.BUYER}
+    )
+    preferred_driver = models.ForeignKey(
+        DriverProfile, on_delete=models.SET_NULL, null=True, blank=True, related_name="direct_transport_requests"
+    )
+    preferred_vehicle = models.ForeignKey(
+        Vehicle, on_delete=models.SET_NULL, null=True, blank=True, related_name="transport_requests"
     )
     quantity_kg = models.PositiveIntegerField()
     estimated_weight_kg = models.PositiveIntegerField()
@@ -549,7 +572,8 @@ class TransportRequest(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f"Transport #{self.pk} - {self.product.name}"
+        label = self.product.name if self.product_id else (self.cargo_description or "Produce")
+        return f"Transport #{self.pk} - {label}"
 
     class Meta:
         ordering = ["-created_at"]
@@ -663,8 +687,9 @@ class PaymentNotification(models.Model):
     """In-app notification for admins, sellers, and buyers on payment/approval events."""
 
     recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name="payment_notifications")
-    order = models.ForeignKey(Order, on_delete=models.PROTECT)
+    order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True)
     notification_type = models.CharField(max_length=32, blank=True)
+    link_view = models.CharField(max_length=40, blank=True)
     message = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
     is_read = models.BooleanField(default=False)
@@ -674,6 +699,45 @@ class PaymentNotification(models.Model):
 
     def __str__(self):
         return f"Notification to {self.recipient.username} for Order #{self.order_id}"
+
+
+class ProductImage(models.Model):
+    """Curated library of real agricultural product photographs.
+
+    Farmers pick one of these when listing a product (or upload their own).
+    `keywords` holds comma-separated aliases so "sukuma wiki" also matches
+    "collard greens", "dhania" matches "coriander", etc.
+    """
+
+    class Category(models.TextChoices):
+        GRAINS = "grains", "Grains & Cereals"
+        VEGETABLES = "vegetables", "Vegetables"
+        FRUITS = "fruits", "Fruits"
+        LEGUMES = "legumes", "Legumes & Pulses"
+        TUBERS = "tubers", "Tubers & Roots"
+        HERBS = "herbs", "Herbs & Spices"
+        LIVESTOCK = "livestock", "Livestock & Animal Products"
+        SUPPLIES = "supplies", "Farm Supplies & Inputs"
+        OTHER = "other", "Other"
+
+    title = models.CharField(max_length=150)
+    category = models.CharField(max_length=15, choices=Category.choices, default=Category.OTHER)
+    keywords = models.TextField(
+        blank=True,
+        help_text="Comma-separated aliases used to match product names, e.g. 'sukuma wiki, collard greens, sukuma'",
+    )
+    image = models.ImageField(upload_to="product_library/")
+    is_active = models.BooleanField(default=True, help_text="Only active images appear in the farmer picker")
+    source = models.CharField(max_length=200, blank=True, help_text="Where the photo came from, e.g. Unsplash, Pexels")
+    license_note = models.CharField(max_length=200, blank=True, help_text="License / usage note")
+    attribution = models.CharField(max_length=200, blank=True, help_text="Photographer / attribution")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["category", "title"]
+
+    def __str__(self):
+        return f"{self.title} ({self.get_category_display()})"
 
 
 class OrderApprovalAudit(models.Model):
@@ -690,3 +754,116 @@ class OrderApprovalAudit(models.Model):
 
     def __str__(self):
         return f"Order #{self.order_id}: {self.decision}"
+
+
+class JobPosting(models.Model):
+    """Smart Agric Jobs — agricultural employment and driver opportunities."""
+
+    class Category(models.TextChoices):
+        DELIVERY_DRIVER = "delivery_driver", "Delivery Driver"
+        FARM_TRANSPORTATION = "farm_transportation", "Farm Transportation"
+        PRODUCE_COLLECTION = "produce_collection", "Produce Collection"
+        AGRICULTURAL_LOGISTICS = "agricultural_logistics", "Agricultural Logistics"
+        GENERAL_FARM_WORK = "general_farm_work", "General Farm Work"
+        LOADING_OFFLOADING = "loading_offloading", "Loading & Offloading"
+        WAREHOUSE_WORK = "warehouse_work", "Warehouse Work"
+        HARVESTING = "harvesting", "Harvesting (Maize / Vegetables)"
+        PLANTING_WEEDING = "planting_weeding", "Planting & Weeding"
+        IRRIGATION_GREENHOUSE = "irrigation_greenhouse", "Irrigation & Greenhouse"
+        LIVESTOCK_POULTRY = "livestock_poultry", "Livestock & Poultry Attendant"
+        FARM_SUPERVISION = "farm_supervision", "Farm Supervision & Management"
+        SORTING_PACKAGING = "sorting_packaging", "Produce Sorting & Packaging"
+        OTHER = "other", "Other"
+
+    class EmploymentType(models.TextChoices):
+        FULL_TIME = "full_time", "Full-time"
+        PART_TIME = "part_time", "Part-time"
+        CASUAL = "casual", "Casual"
+        TEMPORARY = "temporary", "Temporary"
+        CONTRACT = "contract", "Contract"
+        DAILY_WORK = "daily_work", "Daily work"
+        SEASONAL_WORK = "seasonal_work", "Seasonal work"
+
+    class PaymentArrangement(models.TextChoices):
+        PER_DAY = "per_day", "Per day"
+        PER_HOUR = "per_hour", "Per hour"
+        PER_TASK = "per_task", "Per task"
+        PER_WEEK = "per_week", "Per week"
+        PER_MONTH = "per_month", "Per month"
+        NEGOTIABLE = "negotiable", "Negotiable"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        CLOSED = "closed", "Closed"
+        FILLED = "filled", "Filled"
+        INACTIVE = "inactive", "Inactive"
+
+    employer = models.ForeignKey(User, on_delete=models.CASCADE, related_name="job_postings")
+    employer_type = models.CharField(max_length=15, blank=True)
+    title = models.CharField(max_length=150)
+    category = models.CharField(max_length=32, choices=Category.choices, default=Category.GENERAL_FARM_WORK)
+    description = models.TextField()
+    required_skills = models.TextField(blank=True)
+    workers_needed = models.PositiveIntegerField(default=1, validators=[MinValueValidator(1)])
+    location = models.CharField(max_length=160)
+    employment_type = models.CharField(
+        max_length=20, choices=EmploymentType.choices, default=EmploymentType.CASUAL
+    )
+    payment_amount = models.DecimalField(
+        max_digits=10, decimal_places=2, default=0, validators=[MinValueValidator(0)]
+    )
+    payment_arrangement = models.CharField(
+        max_length=20, choices=PaymentArrangement.choices, default=PaymentArrangement.PER_DAY
+    )
+    start_date = models.DateField(null=True, blank=True)
+    duration = models.CharField(max_length=100, blank=True)
+    application_deadline = models.DateField(null=True, blank=True)
+    contact_info = models.CharField(max_length=160)
+    status = models.CharField(max_length=15, choices=Status.choices, default=Status.OPEN)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def save(self, *args, **kwargs):
+        if not self.employer_type and self.employer_id:
+            self.employer_type = self.employer.role
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.title} ({self.location})"
+
+
+class JobApplication(models.Model):
+    """Application submitted by a driver or job seeker for a JobPosting."""
+
+    class Status(models.TextChoices):
+        SUBMITTED = "submitted", "Submitted"
+        UNDER_REVIEW = "under_review", "Under Review"
+        SHORTLISTED = "shortlisted", "Shortlisted"
+        ACCEPTED = "accepted", "Accepted"
+        REJECTED = "rejected", "Rejected"
+        WITHDRAWN = "withdrawn", "Withdrawn"
+
+    job = models.ForeignKey(JobPosting, on_delete=models.CASCADE, related_name="applications")
+    applicant = models.ForeignKey(User, on_delete=models.CASCADE, related_name="job_applications")
+    applicant_name = models.CharField(max_length=150)
+    phone = models.CharField(max_length=30)
+    email = models.EmailField(blank=True)
+    location = models.CharField(max_length=120, blank=True)
+    experience = models.TextField(blank=True)
+    skills = models.TextField(blank=True)
+    cover_note = models.TextField(blank=True)
+    cv_file = models.FileField(upload_to="job_cvs/", blank=True, null=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.SUBMITTED)
+    employer_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        unique_together = ("job", "applicant")
+
+    def __str__(self):
+        return f"{self.applicant_name} -> {self.job.title}"
